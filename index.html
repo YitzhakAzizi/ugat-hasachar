@@ -397,21 +397,30 @@ var Engine = (function () {
   }
   function freelance(raw, f) {
     var s = sanitize(raw), a = s.adv, h = hours(s);
-    var margin = clamp(num(f && f.margin, 4), 0, 50), exp = Math.max(0, num(f && f.expenses, 0)), study = !(f && f.study === false);
+    var margin = clamp(num(f && f.margin, 4), -50, 50), exp = Math.max(0, num(f && f.expenses, 0)), study = !(f && f.study === false);
     var revenue = s.rate * h.bill, invoice = revenue * (1 - margin / 100), income = Math.max(0, invoice - exp);
     var studyDep = study ? Math.min(income, FREE.studyCap) * FREE.studyPct / 100 : 0;
     var half = FREE.avgWage / 2, penBase = Math.max(0, income - studyDep);
-    var pension = Math.min(penBase, half) * FREE.penLow / 100 + clamp(penBase - half, 0, half) * FREE.penHigh / 100;
+    var penMin = Math.min(penBase, half) * FREE.penLow / 100 + clamp(penBase - half, 0, half) * FREE.penHigh / 100;
+    // פנסיה: מינימום חובה, או הפקדה בסכום שווה למה שנכנס לשכיר (עובד + מעסיק + פיצויים) להשוואה הוגנת
+    var pension = f && f.pensionMatch > 0 ? Math.max(penMin, Math.min(f.pensionMatch, penBase)) : penMin;
     var pi = Math.min(penBase, FREE.penCap), penCredit = Math.min(pension, pi * 0.055), penDeduct = Math.min(pension - penCredit, pi * 0.11);
     var bl = freeBL(income - studyDep);
     var taxable = Math.max(0, income - studyDep - penDeduct - 0.52 * bl.ni);
     var tax = Math.max(0, incomeTax(taxable) - a.creditPoints * a.creditValue - 0.35 * penCredit);
     var net = income - tax - bl.total - pension - studyDep;
-    return { hours: h.bill, revenue: revenue, margin: margin, companyKeep: revenue - invoice, invoice: invoice, expenses: exp, income: income,
+    return { hours: h.bill, perHour: h.bill > 0 ? invoice / h.bill : 0, netPerHour: h.bill > 0 ? net / h.bill : 0, vat: invoice * 0.18, penMin: penMin, revenue: revenue, margin: margin, companyKeep: revenue - invoice, invoice: invoice, expenses: exp, income: income,
       tax: tax, bl: bl.total, pension: pension, study: studyDep, net: net, saved: pension + studyDep };
   }
 
-  return { freelance: freelance, freeBL: freeBL, FREE: FREE, legal: legal, CARS: CARS, CAR_KM: CAR_KM, RATES: RATES, LEVELS: LEVELS, OPTIONS: OPTIONS, PARAMS: PARAMS, OPT_DEF: OPT_DEF, MAIN_DEF: MAIN_DEF, advDef: advDef,
+  // העמלה המרבית לחברה שבה העצמאי עדיין משתווה לשכיר (נטו + חיסכון)
+  function freeBreakEven(raw, f, target) {
+    var lo = -30, hi = 60, g = function (m) { var r = freelance(raw, Object.assign({}, f, { margin: m })); return r.net + r.saved; };
+    if (g(hi) > target) return hi; if (g(lo) < target) return null;
+    for (var i = 0; i < 80; i++) { var m = (lo + hi) / 2; if (g(m) >= target) lo = m; else hi = m; }
+    return lo;
+  }
+  return { freeBreakEven: freeBreakEven, freelance: freelance, freeBL: freeBL, FREE: FREE, legal: legal, CARS: CARS, CAR_KM: CAR_KM, RATES: RATES, LEVELS: LEVELS, OPTIONS: OPTIONS, PARAMS: PARAMS, OPT_DEF: OPT_DEF, MAIN_DEF: MAIN_DEF, advDef: advDef,
            sanitize: sanitize, run: run, tests: tests,
            baseAt: function (raw, t) { var s = sanitize(raw); return solveBase(s, t); } };
 })();
@@ -771,7 +780,7 @@ function App() {
   const [gear, setGear] = useState(false);
   // מצב עצמאי (אייפון): השוואה בין שכיר לעצמאי באותו תעריף
   const [freeOn, setFreeOn] = useState(false);
-  const [fr, setFr] = useState({ margin: '4', vacation: '', expenses: '', study: true });
+  const [fr, setFr] = useState({ margin: '4', vacation: '', expenses: '', study: true, penMatch: true });
   useEffect(() => { if (gear) { const el = document.querySelector('details.parent'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, [gear]);
   const [xmsg, setXmsg] = useState('');
   const st = recMode && rec ? rec : mine, setSt = recMode && rec ? setRec : setMine;
@@ -885,15 +894,26 @@ function App() {
   const naming = phone && recMode && cur && !cur.started;
   const freeView = phone && freeOn && !recMode && rMine.feasible;
   const hide = naming || freeView;
-  const F = freeView ? Engine.freelance(Object.assign({}, mine, fr.vacation !== '' ? { vacation: fr.vacation } : {}), { margin: fr.margin === '' ? 4 : fr.margin, expenses: fr.expenses, study: fr.study }) : null;
-  const freeCard = () => { const E = rMine, en = E.np, eSave = en.empPen + E.pension + E.severance + en.empStudy + E.study;
+  const fIn = freeView ? Object.assign({}, mine, fr.vacation !== '' ? { vacation: fr.vacation } : {}) : null;
+  const eSaveAll = rMine.feasible ? rMine.np.empPen + rMine.pension + rMine.severance + rMine.np.empStudy + rMine.study : 0;
+  const fOpt = freeView ? { margin: fr.margin === '' ? 4 : fr.margin, expenses: fr.expenses, study: fr.study,
+    pensionMatch: fr.penMatch ? rMine.np.empPen + rMine.pension + rMine.severance : 0 } : null;
+  const F = freeView ? Engine.freelance(fIn, fOpt) : null;
+  const BE = freeView ? Engine.freeBreakEven(fIn, fOpt, rMine.np.net + eSaveAll) : null;
+  const freeCard = () => { const E = rMine, en = E.np, eSave = eSaveAll;
     const rows = [['מהחברה בחודש', E.grossFull, F.invoice], ['נטו לבנק', en.net, F.net], ['פנסיה והשתלמות', eSave, F.saved], ['נטו + חיסכון', en.net + eSave, F.net + F.saved]];
-    return html`<table className="rtab"><thead><tr><th></th><th>שכיר</th><th>עצמאי</th><th>פער</th></tr></thead><tbody>
+    const beTxt = BE == null || BE <= 0 ? 'שכיר עדיף' : nfP.format(BE) + '%';
+    return html`<div className="res2">
+      <div><div className="sh">עצמאי · נטו</div><div className="big2" style=${{ color: 'var(--ok)' }}>${ils(F.net)}</div>
+        <div className="lbl">${nf.format(Math.round(F.netPerHour))} ₪ לשעה נטו</div></div>
+      <div><div className="sh">עמלה מקסימלית</div><div className="big2" style=${{ color: 'var(--bad)' }}>${beTxt}</div>
+        <div className="lbl">מעליה שכיר עדיף</div></div></div>
+    <table className="rtab" style=${{ marginTop: '8px' }}><thead><tr><th></th><th>שכיר</th><th>עצמאי</th><th>פער</th></tr></thead><tbody>
       ${rows.map((x, i) => { const d = x[2] - x[1], small = Math.abs(d) < 0.5;
         return html`<tr key=${i}><td style=${i === 3 ? { fontWeight: 700 } : null}>${x[0]}</td><td className="n">${nf.format(Math.round(x[1]))}</td><td className="n">${nf.format(Math.round(x[2]))}</td>
           <td className=${'n ' + (small ? '' : d > 0 ? 'pos' : 'neg')}><bdi dir="ltr">${small ? '0' : (d > 0 ? '+' : '−') + nf.format(Math.abs(Math.round(d)))}</bdi></td></tr>`; })}
     </tbody></table>
-    <div className="lbl" style=${{ textAlign: 'center', marginTop: '6px', fontSize: '11px' }}>עצמאי: ${nf1.format(F.hours)} שעות × ${nf.format(mine.rate)} ₪ פחות ${nf1.format(F.margin)}% לחברה · מס ${nf.format(Math.round(F.tax))} · ב״ל ${nf.format(Math.round(F.bl))}</div>`; };
+    <div className="lbl" style=${{ textAlign: 'center', marginTop: '6px', fontSize: '11px' }}>לשעה ${nf2.format(F.perHour)} ₪ + מע״מ · מס ${nf.format(Math.round(F.tax))} · ב״ל ${nf.format(Math.round(F.bl))}</div>`; };
   const PM = inRec ? pvals(rMine) : null, PR = inRec ? pvals(rRec) : null;
   // הפרש מול ההצעה שלי בכל שורת פרמטר: מספר — ירוק/אדום; בחירה — ״שלי: …״ באדום
   const RD = (i, unit) => { if (!inRec || !filled(i)) return null; const m = PM[i], q = PR[i];
@@ -974,6 +994,8 @@ function App() {
       <${Tin} label="ימי חופשה בשנה לעצמאי" placeholder=${String(rMine.s.vacation)} value=${fr.vacation} onChange=${v => setFr(p => Object.assign({}, p, { vacation: v }))} /></div>
     <div className="row ln"><span className="lab">הוצאות עסק בחודש</span>
       <${Tin} label="הוצאות עסק בחודש" placeholder="0" value=${fr.expenses} onChange=${v => setFr(p => Object.assign({}, p, { expenses: v }))} /></div>
+    <div className="row ln"><span className="lab">פנסיה (מלאה = כמו שכיר)</span>
+      <${Bin} label="הפקדה לפנסיה לעצמאי" a="מלאה" b="חובה" rev value=${fr.penMatch} onChange=${v => setFr(p => Object.assign({}, p, { penMatch: v }))} /></div>
     <div className="row ln"><span className="lab">קרן השתלמות 4.5%</span>
       <${Bin} label="קרן השתלמות לעצמאי" a="כן" b="לא" rev value=${fr.study} onChange=${v => setFr(p => Object.assign({}, p, { study: v }))} /></div>
   </section>` : null}
