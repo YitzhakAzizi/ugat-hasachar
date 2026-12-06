@@ -374,10 +374,44 @@ var Engine = (function () {
     var pr = run({ rate: 204, mode: 'profit', target: 8, vacation: 20 });
     ok('יעד רווח: הרווח יוצא בדיוק 8%', near(pr.profitPct, 8, 1e-6) && pr.overheadPct > 8);
     ok('שווי שעות הכשרה: 40 × בסיס ÷ 182', near(run(L).cond.trainingAnnual, 40 * 22000 / 182));
+    var fb = freeBL(12000);
+    ok('ב״ל עצמאי: דוגמת הביטוח הלאומי (12,000 ₪ → בסיס 34,690 לרבעון)', near(fb.base * 3, 34690, 1));
+    var fr = freelance(withS(L, {}), { margin: 4 });
+    ok('עצמאי: חשבונית = הכנסה × 96%', near(fr.invoice, 31620 * 0.96) && fr.net > 0 && fr.net < fr.income);
     return T;
   }
 
-  return { legal: legal, CARS: CARS, CAR_KM: CAR_KM, RATES: RATES, LEVELS: LEVELS, OPTIONS: OPTIONS, PARAMS: PARAMS, OPT_DEF: OPT_DEF, MAIN_DEF: MAIN_DEF, advDef: advDef,
+
+  // ===== עצמאי (קבלן משנה): חשבונית לחברה = תעריף × שעות בפועל × (1 − עמלת החברה) =====
+  // שיעורי 2026: ב״ל עצמאי 4.47%/12.83% + בריאות 3.23%/5.17% (סף 7,703, תקרה 51,910; 52% מדמי הביטוח הלאומי מותרים בניכוי);
+  // פנסיית חובה 4.45% עד ½ שכר ממוצע (6,884.5) ו־12.55% עד שכר ממוצע (13,769); זיכוי 35% על עד 5.5% וניכוי על עד 11% (תקרת הכנסה 232,800 לשנה);
+  // קרן השתלמות: ניכוי עד 4.5% מההכנסה, עד הכנסה של 293,397 לשנה.
+  var FREE = { blLow: 4.47, blHigh: 12.83, hLow: 3.23, hHigh: 5.17, thr: 7703, cap: 51910, avgWage: 13769, penLow: 4.45, penHigh: 12.55,
+    penCap: 232800 / 12, studyPct: 4.5, studyCap: 293397 / 12 };
+  function freeBL(I) {
+    var F = FREE, t1 = F.blLow / 100, t2 = F.blHigh / 100;
+    var X = Math.max(0, (I + F.thr * 0.52 * (t2 - t1)) / (1 + t2 * 0.52)); // בסיס אחרי ניכוי 52% מדמי הביטוח הלאומי (נוסחת הביטוח הלאומי)
+    var x = Math.min(X, F.cap), lo = Math.min(x, F.thr), hi = Math.max(0, x - F.thr);
+    var ni = lo * t1 + hi * t2, health = lo * F.hLow / 100 + hi * F.hHigh / 100;
+    return { base: X, ni: ni, health: health, total: ni + health };
+  }
+  function freelance(raw, f) {
+    var s = sanitize(raw), a = s.adv, h = hours(s);
+    var margin = clamp(num(f && f.margin, 4), 0, 50), exp = Math.max(0, num(f && f.expenses, 0)), study = !(f && f.study === false);
+    var revenue = s.rate * h.bill, invoice = revenue * (1 - margin / 100), income = Math.max(0, invoice - exp);
+    var studyDep = study ? Math.min(income, FREE.studyCap) * FREE.studyPct / 100 : 0;
+    var half = FREE.avgWage / 2, penBase = Math.max(0, income - studyDep);
+    var pension = Math.min(penBase, half) * FREE.penLow / 100 + clamp(penBase - half, 0, half) * FREE.penHigh / 100;
+    var pi = Math.min(penBase, FREE.penCap), penCredit = Math.min(pension, pi * 0.055), penDeduct = Math.min(pension - penCredit, pi * 0.11);
+    var bl = freeBL(income - studyDep);
+    var taxable = Math.max(0, income - studyDep - penDeduct - 0.52 * bl.ni);
+    var tax = Math.max(0, incomeTax(taxable) - a.creditPoints * a.creditValue - 0.35 * penCredit);
+    var net = income - tax - bl.total - pension - studyDep;
+    return { hours: h.bill, revenue: revenue, margin: margin, companyKeep: revenue - invoice, invoice: invoice, expenses: exp, income: income,
+      tax: tax, bl: bl.total, pension: pension, study: studyDep, net: net, saved: pension + studyDep };
+  }
+
+  return { freelance: freelance, freeBL: freeBL, FREE: FREE, legal: legal, CARS: CARS, CAR_KM: CAR_KM, RATES: RATES, LEVELS: LEVELS, OPTIONS: OPTIONS, PARAMS: PARAMS, OPT_DEF: OPT_DEF, MAIN_DEF: MAIN_DEF, advDef: advDef,
            sanitize: sanitize, run: run, tests: tests,
            baseAt: function (raw, t) { var s = sanitize(raw); return solveBase(s, t); } };
 })();
@@ -734,6 +768,9 @@ function App() {
   const [recMode, setRecMode] = useState(false);
   const [xp, setXp] = useState(false);
   const [gear, setGear] = useState(false);
+  // מצב עצמאי (אייפון): השוואה בין שכיר לעצמאי באותו תעריף
+  const [freeOn, setFreeOn] = useState(false);
+  const [fr, setFr] = useState({ margin: '4', vacation: '', expenses: '', study: true });
   useEffect(() => { if (gear) { const el = document.querySelector('details.parent'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, [gear]);
   const [xmsg, setXmsg] = useState('');
   const st = recMode && rec ? rec : mine, setSt = recMode && rec ? setRec : setMine;
@@ -845,6 +882,17 @@ function App() {
   const H = r.h, A = s.adv;
   const inRec = phone && recMode && rRec && cur.started;
   const naming = phone && recMode && cur && !cur.started;
+  const freeView = phone && freeOn && !recMode && rMine.feasible;
+  const hide = naming || freeView;
+  const F = freeView ? Engine.freelance(Object.assign({}, mine, fr.vacation !== '' ? { vacation: fr.vacation } : {}), { margin: fr.margin === '' ? 4 : fr.margin, expenses: fr.expenses, study: fr.study }) : null;
+  const freeCard = () => { const E = rMine, en = E.np, eSave = en.empPen + E.pension + E.severance + en.empStudy + E.study;
+    const rows = [['מהחברה בחודש', E.grossFull, F.invoice], ['נטו לבנק', en.net, F.net], ['פנסיה והשתלמות', eSave, F.saved], ['נטו + חיסכון', en.net + eSave, F.net + F.saved]];
+    return html`<table className="rtab"><thead><tr><th></th><th>שכיר</th><th>עצמאי</th><th>פער</th></tr></thead><tbody>
+      ${rows.map((x, i) => { const d = x[2] - x[1], small = Math.abs(d) < 0.5;
+        return html`<tr key=${i}><td style=${i === 3 ? { fontWeight: 700 } : null}>${x[0]}</td><td className="n">${nf.format(Math.round(x[1]))}</td><td className="n">${nf.format(Math.round(x[2]))}</td>
+          <td className=${'n ' + (small ? '' : d > 0 ? 'pos' : 'neg')}><bdi dir="ltr">${small ? '0' : (d > 0 ? '+' : '−') + nf.format(Math.abs(Math.round(d)))}</bdi></td></tr>`; })}
+    </tbody></table>
+    <div className="lbl" style=${{ textAlign: 'center', marginTop: '6px', fontSize: '11px' }}>עצמאי: ${nf1.format(F.hours)} שעות × ${nf.format(mine.rate)} ₪ פחות ${nf1.format(F.margin)}% לחברה · מס ${nf.format(Math.round(F.tax))} · ב״ל ${nf.format(Math.round(F.bl))}</div>`; };
   const PM = inRec ? pvals(rMine) : null, PR = inRec ? pvals(rRec) : null;
   // הפרש מול ההצעה שלי בכל שורת פרמטר: מספר — ירוק/אדום; בחירה — ״שלי: …״ באדום
   const RD = (i, unit) => { if (!inRec || !filled(i)) return null; const m = PM[i], q = PR[i];
@@ -916,7 +964,19 @@ function App() {
     <button className="sbtn on" style=${{ width: '100%', margin: '10px 0 8px' }} onClick=${() => setOffer({ started: true })}>המשך להצעה</button>
     <button className="sbtn" style=${{ width: '100%', marginBottom: '8px' }} onClick=${() => { if (recs.length > 1) { setRecs(rs => rs.filter((o, i) => i !== ri)); setRi(0); } else { setRecs([]); setRecMode(false); } }}>ביטול</button>
   </section>` : null}
-  <section className="calc sec res" aria-live="polite" style=${naming ? { display: 'none' } : phone && (!(s.rate > 0) || r.status === 'need-rate') ? { display: 'none' } : null}>
+  ${freeView ? html`<section className="calc sec res" style=${{ paddingTop: '8px' }}>${freeCard()}</section>
+  <section className="calc sec">
+    <div className="row ln"><span className="lab">עמלת החברה (%)</span>
+      <${Tin} label="עמלת החברה באחוזים" placeholder="4" value=${fr.margin} onChange=${v => setFr(p => Object.assign({}, p, { margin: v }))} /></div>
+    <div className="row ln"><span className="lab">ימי חופשה בשנה (ללא תשלום)</span>
+      <${Tin} label="ימי חופשה בשנה לעצמאי" placeholder=${String(rMine.s.vacation)} value=${fr.vacation} onChange=${v => setFr(p => Object.assign({}, p, { vacation: v }))} /></div>
+    <div className="row ln"><span className="lab">הוצאות עסק בחודש</span>
+      <${Tin} label="הוצאות עסק בחודש" placeholder="0" value=${fr.expenses} onChange=${v => setFr(p => Object.assign({}, p, { expenses: v }))} /></div>
+    <div className="row ln"><span className="lab">קרן השתלמות 4.5%</span>
+      <${Bin} label="קרן השתלמות לעצמאי" a="כן" b="לא" rev value=${fr.study} onChange=${v => setFr(p => Object.assign({}, p, { study: v }))} /></div>
+  </section>
+  <section className="calc sec btnsec tight"><button className="sbtn on" style=${{ width: '100%' }} onClick=${() => setFreeOn(false)}>צא ממצב עצמאי</button></section>` : null}
+  <section className="calc sec res" aria-live="polite" style=${hide ? { display: 'none' } : phone && (!(s.rate > 0) || r.status === 'need-rate') ? { display: 'none' } : null}>
     ${inRec ? recTable() : ok ? html`<div className="res2">
       <div><div className="sh">עובד</div>
         <button className="xb big2" style=${{ color: 'var(--ok)' }} title="ברוטו בחודש מלא: בסיס + נסיעות + הבראה — לחץ לנטו" aria-expanded=${showPct} onClick=${() => setShowPct(!showPct)}>${ils(r.grossFull)}</button>
@@ -934,7 +994,7 @@ function App() {
 `
     : html`<div className=${r.status === 'infeasible' ? 'warn' : 'lbl'} style=${{ padding: '6px 0' }}>${msg}</div>`}
   </section>
-  <section className="calc sec" style=${naming ? { display: 'none' } : null}>
+  <section className="calc sec" style=${hide ? { display: 'none' } : null}>
     <div className="row"><span className="lab">${hourly ? 'שכר לשעה' : 'שכר בסיס'}${inRec ? RD(0) : !phone && Math.abs(yearDiff) >= 12 ? html` <span className=${'dl yd ' + (yearDiff > 0 ? 'pos' : 'neg')}><bdi dir="ltr">${yearDiff > 0 ? '+' : '−'}${nf.format(Math.abs(Math.round(yearDiff)))} ₪</bdi> בשנה</span>` : ''}</span>
       <div style=${{ display: 'flex', gap: '6px', alignItems: 'center' }}>
         <input className="tin" inputmode="decimal" onFocus=${e => e.target.select()} aria-label="שכר בסיס חודשי" placeholder=${inRec ? (rMine.s.payType === 'hourly' ? nf2.format(Math.round(rMine.wage * 100) / 100) : nf.format(Math.round(rMine.base))) : '0'} value=${baseShown}
@@ -969,12 +1029,13 @@ function App() {
     </div>` : null}
 
   </section>
-  <section className="calc sec btnsec tight" style=${naming || (phone && !(s.rate > 0)) ? { display: 'none' } : null}>
+  <section className="calc sec btnsec tight" style=${hide || (phone && !(s.rate > 0)) ? { display: 'none' } : null}>
     ${inRec ? html`<button className="sbtn" style=${{ width: '100%' }} onClick=${() => { setXmsg(''); exportPdf(rMine, allOffers(), roleName, setXmsg); }}>השוואת הצעות · ייצוא PDF</button>
       <button className="sbtn" style=${{ width: '100%', marginTop: '6px' }} onClick=${addOffer}>הצעה נוספת</button>
       <button className="sbtn on" style=${{ width: '100%', marginTop: '6px' }} onClick=${() => { setRecMode(false); setXp(false); }}>צא ממצב מגייס/ת</button>
       ${xmsg ? html`<div className="lbl" style=${{ textAlign: 'center', marginTop: '6px' }}>${xmsg}</div>` : null}
-    ` : phone ? (s.rate > 0 ? html`<button className="sbtn" onClick=${enterRec}>הצעת מגייס/ת</button>` : null) : html`
+    ` : phone ? (s.rate > 0 ? html`<button className="sbtn" onClick=${enterRec}>הצעת מגייס/ת</button>
+      <button className="sbtn" style=${{ width: '100%', marginTop: '6px' }} disabled=${!rMine.feasible} onClick=${() => { setFreeOn(true); window.scrollTo(0, 0); }}>מצב עצמאי</button>` : null) : html`
       <button className="sbtn" onClick=${applyMult} disabled=${!(s.rate > 0)}
         title="ממלא תנאי פתיחה (נסיעות 1,000 ₪, 20 ימי חופשה, מחלה מהיום הראשון, השתלמות עד תקרה, בלי תשלום 40 שעות הכשרה, פנסיה 100%) ומחשב שכר שמשאיר לחברה 6% רווח">פתיח למשא ומתן</button>
     <div className="sbtns">
