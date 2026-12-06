@@ -424,6 +424,7 @@ html.ph .res .res2 .sh{font-size:12px;margin-bottom:1px}
 html.ph .res .res2{margin-bottom:4px}
 html.ph section.calc.res{padding-top:8px;padding-bottom:4px}
 html.ph .res .lbl{font-size:12px}
+html.ph .box.pay .mseg.pt{width:156px!important;grid-template-columns:repeat(3,1fr)!important}
 html.ph .res .fitline{font-size:clamp(9.5px,2.6vw,11px);letter-spacing:-.2px;margin-left:-18px;margin-right:-18px;text-align:center}
 .rtab{width:100%;border-collapse:collapse;font-size:14px;text-align:center}
 .rtab th{font-size:12px;font-weight:700;color:var(--mute);padding:0 2px 4px}
@@ -951,8 +952,9 @@ function App() {
     </div>
     <div className="box pay"><span>סוג העסקה</span>
       <div className="mseg pt" role="group" aria-label="סוג העסקה">
-        <button aria-pressed=${st.payType === 'monthly'} onClick=${() => setPay('monthly')}>גלובלי</button>
-        <button aria-pressed=${hourly} onClick=${() => setPay('hourly')}>שעתי</button></div></div>
+        <button aria-pressed=${st.payType === 'monthly' && !freeView} onClick=${() => { setFreeOn(false); setPay('monthly'); }}>גלובלי</button>
+        <button aria-pressed=${hourly && !freeView} onClick=${() => { setFreeOn(false); setPay('hourly'); }}>שעתי</button>
+        ${phone ? html`<button aria-pressed=${freeView} disabled=${!rMine.feasible} onClick=${() => setFreeOn(true)}>עצמאי</button>` : null}</div></div>
     ${phone ? html`<div className="box pay"><span>הפסקות משולמות${RD(9)}</span>
       <${Bin} label="הפסקות משולמות" a="כן" b="לא" rev value=${s.paidBreaks} onChange=${v => up({ paidBreaks: v })} /></div>` : null}
 
@@ -974,8 +976,7 @@ function App() {
       <${Tin} label="הוצאות עסק בחודש" placeholder="0" value=${fr.expenses} onChange=${v => setFr(p => Object.assign({}, p, { expenses: v }))} /></div>
     <div className="row ln"><span className="lab">קרן השתלמות 4.5%</span>
       <${Bin} label="קרן השתלמות לעצמאי" a="כן" b="לא" rev value=${fr.study} onChange=${v => setFr(p => Object.assign({}, p, { study: v }))} /></div>
-  </section>
-  <section className="calc sec btnsec tight"><button className="sbtn on" style=${{ width: '100%' }} onClick=${() => setFreeOn(false)}>צא ממצב עצמאי</button></section>` : null}
+  </section>` : null}
   <section className="calc sec res" aria-live="polite" style=${hide ? { display: 'none' } : phone && (!(s.rate > 0) || r.status === 'need-rate') ? { display: 'none' } : null}>
     ${inRec ? recTable() : ok ? html`<div className="res2">
       <div><div className="sh">עובד</div>
@@ -1034,8 +1035,7 @@ function App() {
       <button className="sbtn" style=${{ width: '100%', marginTop: '6px' }} onClick=${addOffer}>הצעה נוספת</button>
       <button className="sbtn on" style=${{ width: '100%', marginTop: '6px' }} onClick=${() => { setRecMode(false); setXp(false); }}>צא ממצב מגייס/ת</button>
       ${xmsg ? html`<div className="lbl" style=${{ textAlign: 'center', marginTop: '6px' }}>${xmsg}</div>` : null}
-    ` : phone ? (s.rate > 0 ? html`<button className="sbtn" onClick=${enterRec}>הצעת מגייס/ת</button>
-      <button className="sbtn" style=${{ width: '100%', marginTop: '6px' }} disabled=${!rMine.feasible} onClick=${() => { setFreeOn(true); window.scrollTo(0, 0); }}>מצב עצמאי</button>` : null) : html`
+    ` : phone ? (s.rate > 0 ? html`<button className="sbtn" onClick=${enterRec}>הצעת מגייס/ת</button>` : null) : html`
       <button className="sbtn" onClick=${applyMult} disabled=${!(s.rate > 0)}
         title="ממלא תנאי פתיחה (נסיעות 1,000 ₪, 20 ימי חופשה, מחלה מהיום הראשון, השתלמות עד תקרה, בלי תשלום 40 שעות הכשרה, פנסיה 100%) ומחשב שכר שמשאיר לחברה 6% רווח">פתיח למשא ומתן</button>
     <div className="sbtns">
