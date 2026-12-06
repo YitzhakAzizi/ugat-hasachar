@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>עוגת השכר | חשכ״ל</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet pocket calculator, nothing extra
+   IDEA: one compact card, every control one tap, result right under the controls
+   PICTURE: the gross salary, large, with a hairline bar of the salary pie
+   COLOUR and TYPE: neutral grey on white or near-black; blue for the employee, yellow for profit; Heebo
+   LAYOUT: single 440px card, hairline rows, details folded away */
+:root{color-scheme:light dark;--bg:light-dark(#f6f6f4,#0f0f10);--card:light-dark(#ffffff,#1a1a1c);--ink:light-dark(#161616,#ecebe8);--mute:light-dark(#6b6a66,#9d9b96);--line:light-dark(#e6e5e1,#2c2c30);--soft:light-dark(#f1f0ed,#242427);
+--emp:light-dark(#1f5f8b,#5fa3d3);--dir:light-dark(#9cc0d9,#33607f);--ind:light-dark(#c9c6bd,#5a5853);--pro:#e9b824;--bad:light-dark(#c2412b,#ff7a62);--ok:light-dark(#2d7a4f,#6fcf97)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Heebo,system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="עוגת השכר">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<style>
+.calc{max-width:440px;margin:8px auto 24px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 14px 6px}
+@media(max-width:460px){.calc{margin:6px 6px 20px}}
+#boot{padding:24px 0;color:var(--mute)}
+.hd{display:flex;justify-content:space-between;align-items:center;padding:8px 0 4px}
+.hd h1{font-size:16px;margin:0;font-weight:700}
+.lbl{font-size:12px;color:var(--mute)}
+.sel,.in{width:100%;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
+.in{direction:ltr;text-align:right}
+.ln{border-top:1px solid var(--line)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:4px 0}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:8px 0;font-size:14px}
+.kv b{font-weight:700}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--soft);padding:3px;border-radius:10px;margin:8px 0}
+.seg button{height:34px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-weight:500;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--card);font-weight:700;box-shadow:0 0 0 1px var(--line)}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-bottom:8px}
+.chip{height:38px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.offer{display:flex;align-items:center;gap:10px;padding-bottom:8px}.offer .lbl{flex:none}
+.stp{display:flex;align-items:center;gap:4px}
+.stp button{width:40px;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-size:20px;cursor:pointer;line-height:1}
+.stp b{min-width:34px;text-align:center;font-size:18px}
+.sw{width:50px;height:30px;border-radius:16px;border:0;background:var(--ind);position:relative;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:right .18s}
+.sw[aria-checked=true]{background:var(--emp)}.sw[aria-checked=true]::after{right:23px}
+.hero{padding:10px 0 8px;text-align:center}
+.big{font-size:clamp(34px,10vw,42px);font-weight:800;line-height:1.05}
+.two{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+.two>div{padding:8px 0}.two>div+div{border-inline-start:1px solid var(--line);padding-inline-start:12px}
+.two b{font-size:18px}
+.bar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--line);margin:2px 0 10px}
+.bar i{display:block;height:100%;transition:width .2s}
+.warn{color:var(--bad);font-size:13px;font-weight:500;padding:4px 0 8px}
+.lnk{height:38px;border:0;background:none;cursor:pointer;color:var(--emp);font-weight:500;padding:0}
+details{border-top:1px solid var(--line)}
+summary{min-height:42px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:500;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"‹";color:var(--mute);font-size:18px;transition:transform .15s}
+details[open] summary::after{transform:rotate(-90deg)}
+.lst{padding-bottom:10px}
+.lst>div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:14px}
+.lst .tot{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;font-weight:700}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding-bottom:10px;align-items:end}
+.grid2 label{display:grid;gap:2px;font-size:12px;color:var(--mute)}
+.grid2 .full{grid-column:1/-1}
+.src{opacity:.75}
+.btn{height:38px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;padding:0 14px}
+.note{font-size:12px;color:var(--mute);margin:6px 0;line-height:1.5}
+.tests{font-size:12px;margin:4px 0 8px;padding-inline-start:16px}
+:focus-visible{outline:2px solid var(--emp);outline-offset:2px}
+a{color:var(--emp)}
+</style>
+<div id="app"><div class="calc"><div id="boot">טוען את המחשבון…</div></div></div>
+<script id="engine">
+/* ===== מנוע החישובים — פונקציות טהורות, ללא תלות בממשק ===== */
+var Engine = (function () {
+  // מאגר תעריפים: הוראת תכ״ם 16.2.11, נספח י״ג, מהדורה 36 (בתוקף מ־08.03.2026). תעריפים מרביים לתיחור, ש״ח לשעה, לפני מע״מ.
+  var RATES = [
+    { code: '3.7', name: 'בקר מערכות', levels: [95, 128, 147, null] },
+    { code: '3.8', name: 'מיישם הגנת סייבר', levels: [124, 204, 246, null] },
+    { code: '6.6', name: 'חוקר סייבר', levels: [217, 306, 358, 423] }
+  ];
+  var LEVELS = ['א׳', 'ב׳', 'ג׳', 'ד׳'];
+  // עלות רכב חודשית לחברה לפי מחשבון לוג־און (20/25/30 אלף ק״מ בשנה). ללקוח ממשלה הנחיית לוג־און: 5,200 ₪ / 30,000 ק״מ.
+  var CARS = [
+    { name: 'קטן (פיקנטו)', c: [4100, 4300, 4400] },
+    { name: 'קומפקטי (פביה)', c: [4500, 4900, 5200] },
+    { name: 'היברידי קטן (MG3)', c: [4300, 4600, 4700] },
+    { name: 'היברידי קומפקטי (טיגו 4)', c: [4600, 4900, 5100] },
+    { name: 'היברידי בינוני (קונה)', c: [5000, 5200, 5400] },
+    { name: 'היברידי מוגבה (קורולה קרוס)', c: [5000, 5200, 5500] },
+    { name: 'היברידי פרימיום (נירו)', c: [5200, 5400, 5600] },
+    { name: 'משפחתי (אוקטביה)', c: [5400, 5600, 5900] },
+    { name: 'היברידי גדול (ג׳אקו 7)', c: [5400, 5600, 5800] },
+    { name: 'ג׳יפון (סלטוס)', c: [5600, 5900, 6200] }
+  ];
+  var CAR_KM = [20000, 25000, 30000];
+  var OPTIONS = [];
+  RATES.forEach(function (r, i) { r.levels.forEach(function (v, l) { if (v != null) OPTIONS.push({ key: i + '-' + l, label: r.name + ' – רמה ' + LEVELS[l], rate: v, code: r.code }); }); });
+
+  // הנחות מקצועיות (לא מתאפסות במסך הראשי). [מפתח, תווית, יחידה, ברירת מחדל, מינימום, מקסימום, מקור]
+  // מקור: G = הוראת חשכ״ל או נגזר ממנה, L = מחשבון לוג־און, H = הנחת עבודה
+  var PARAMS = [
+    ['monthlyHours', 'שעות תמחור חודשיות', 'שעות', 176, 1, 400, 'L'],
+    ['hoursPerDay', 'שעות ליום היעדרות', 'שעות', 8.4, 1, 24, 'L'],
+    ['breakHours', 'הפסקה יומית שאינה מחויבת', 'שעות', 0.5, 0, 3, 'G'],
+    ['contractHours', 'תקן שכר חודשי (42 ש׳ × 52 ÷ 12)', 'שעות', 182, 1, 400, 'G'],
+    ['hourlyWage', 'שכר שעתי חוזי (0 = בסיס ÷ תקן)', '₪', 0, 0, 3000, 'H'],
+    ['sickDays', 'ניצול מחלה צפוי בשנה', 'ימים', 10, 0, 200, 'L'],
+    ['sickEventLen', 'משך אירוע מחלה ממוצע', 'ימים', 2, 0.5, 90, 'H'],
+    ['havraa', 'הבראה חודשית ממוצעת', '₪', 226, 0, 10000, 'G'],
+    ['havraaDay', 'מחיר יום הבראה (מגזר פרטי 2026)', '₪', 451.5, 0, 2000, 'G'],
+    // החוק: עלות תחבורה ציבורית, הזול מבין כרטיס יומי (עד 22.60 ₪) לבין חופשי חודשי. חופשי חודשי באוטובוס עולה 315 ₪ (2026) בכל מרחק עד 225 ק״מ, ולכן זה המינימום בפועל.
+    ['travelLegal', 'נסיעות לפי חוק (חופשי חודשי 2026)', '₪', 315, 0, 5000, 'G'],
+    ['pension', 'פנסיה מעסיק', '%', 6.5, 0, 40, 'L'],
+    ['severance', 'פיצויים מעסיק', '%', 8.33, 0, 40, 'L'],
+    ['studyFund', 'קרן השתלמות מעסיק', '%', 7.5, 0, 30, 'L'],
+    ['studyCap', 'תקרת שכר מוטבת לקרן השתלמות', '₪', 15712, 0, 500000, 'L'],
+    ['blLow', 'ביטוח לאומי מעסיק – מדרגה נמוכה', '%', 4.51, 0, 30, 'L'],
+    ['blHigh', 'ביטוח לאומי מעסיק – מדרגה גבוהה', '%', 7.6, 0, 30, 'L'],
+    ['blThreshold', 'סף מדרגה נמוכה', '₪', 7703, 0, 500000, 'L'],
+    ['blCap', 'תקרת ביטוח לאומי (2026)', '₪', 51910, 0, 1000000, 'G'],
+    ['empBlLow', 'ביטוח לאומי + בריאות עובד – מדרגה נמוכה', '%', 4.27, 0, 30, 'G'],
+    ['empBlHigh', 'ביטוח לאומי + בריאות עובד – מדרגה גבוהה', '%', 12.17, 0, 30, 'G'],
+    ['empPension', 'הפרשת עובד לפנסיה', '%', 7, 0, 20, 'H'],
+    ['empStudy', 'הפרשת עובד לקרן השתלמות', '%', 2.5, 0, 10, 'L'],
+    ['creditPoints', 'נקודות זיכוי ממס', 'נק׳', 2.25, 0, 20, 'H'],
+    ['creditValue', 'שווי נקודת זיכוי (2026)', '₪', 242, 0, 1000, 'G'],
+    ['courseCost', 'עלות קורס שנתית', '₪', 2500, 0, 200000, 'L'],
+    ['trainingHours', 'שעות הכשרה בשנה', 'שעות', 40, 0, 2000, 'G'],
+    ['trainingLossHours', 'שעות חיוב שאובדות בגין הכשרה (בשנה)', 'שעות', 0, 0, 2000, 'H'],
+    ['holidayDays', 'ימי חג בתשלום לעובד שעתי (בשנה)', 'ימים', 9, 0, 20, 'G'],
+    ['indirect', 'הוצאות עקיפות חודשיות', '₪', 275, 0, 100000, 'L'],
+    ['extraDirect', 'הוצאות ישירות מוכרות נוספות (לחודש)', '₪', 0, 0, 200000, 'H'],
+    ['extraEconomic', 'הוצאות ישירות לא מוכרות (לחודש)', '₪', 0, 0, 200000, 'H']
+  ];
+  var advDef = {}; PARAMS.forEach(function (p) { advDef[p[0]] = p[3]; });
+  var OPT_DEF = { provBase: 'full', blBase: 'avg', courseRec: 'yes' };
+  // מצב התחלתי נקי: אפס / טרם נבחר = נתון שטרם הוזן
+  var MAIN_DEF = { roleKey: '', rate: '', mode: 'overhead', target: null, base: '', travelFood: '', vacation: '',
+                   sickFirst: null, studyFull: null, trainingPaid: null, pensionFull: null, pensionPct: '', seniority: '', payType: null, paidBreaks: null, scope: '', car: null, carType: '', carKm: '', carCost: '' };
+
+  function num(v, d) { var n = typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(/[,\s₪%]/g, '')); return isFinite(n) ? n : d; }
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+  function tri(v) { return v === true || v === false ? v : null; }
+  function withS(s, patch) { var t = {}; for (var k in s) t[k] = s[k]; for (k in patch) t[k] = patch[k]; return t; }
+
+  // מנגנון אימות קלט
+  function sanitize(raw) {
+    raw = raw || {};
+    var s = {};
+    s.roleKey = OPTIONS.some(function (o) { return o.key === raw.roleKey; }) ? raw.roleKey : '';
+    s.rate = clamp(num(raw.rate, 0), 0, 5000);
+    s.mode = raw.mode === 'base' ? 'base' : raw.mode === 'profit' ? 'profit' : 'overhead';
+    s.target = raw.target === null || raw.target === undefined || raw.target === '' ? null : clamp(num(raw.target, 0), 0, 60);
+    s.base = clamp(num(raw.base, 0), 0, 1000000);
+    s.travelFood = clamp(num(raw.travelFood, 0), 0, 100000);
+    s.vacation = clamp(num(raw.vacation, 0), 0, 120);
+    s.pensionFull = tri(raw.pensionFull); s.car = tri(raw.car);
+    s.carCost = s.car === true ? clamp(num(raw.carCost, 0), 0, 50000) : 0; s.pensionPct = clamp(num(raw.pensionPct, 100), 0, 100);
+    s.sickFirst = tri(raw.sickFirst); s.studyNone = raw.studyFull === 'none'; s.studyFull = s.studyNone ? false : tri(raw.studyFull); s.trainingPaid = tri(raw.trainingPaid);
+    var o = raw.opt || {};
+    s.opt = { provBase: o.provBase === 'paid' ? 'paid' : 'full', blBase: o.blBase === 'base' ? 'base' : 'avg', courseRec: o.courseRec === 'no' ? 'no' : 'yes' };
+    var a = raw.adv || {}; s.adv = {};
+    PARAMS.forEach(function (p) { s.adv[p[0]] = clamp(num(a[p[0]], p[3]), p[4], p[5]); });
+    // עובד שעתי: מקבל שכר על כל שעות התמחור (כולל חופשה ומחלה בתשלום) ובנוסף ימי חג בתשלום.
+    // שכר שעתי מומר ל״בסיס חודשי שקול״ = שכר שעתי × (176 + ימי חג × 8.4 ÷ 12), וכך כל ההפרשות והעלויות מחושבות על השכר ששולם בפועל.
+    // היקף משרה: תקן שעות חודשי (ברירת מחדל 182 = 42 ש׳ שבועיות × 52 ÷ 12). שינוי שלו משנה באותו יחס את שעות התמחור (176).
+    s.scope = clamp(num(raw.scope, s.adv.contractHours), 1, 400);
+    if (Math.abs(s.scope - s.adv.contractHours) > 1e-9) { s.adv.monthlyHours = s.adv.monthlyHours * s.scope / s.adv.contractHours; s.adv.contractHours = s.scope; }
+    s.payType = raw.payType === 'hourly' ? 'hourly' : 'monthly';
+    s.hbh = s.adv.monthlyHours + s.adv.holidayDays * s.adv.hoursPerDay / 12;
+    // הפסקות משולמות: חצי שעה ביום נחשבת זמן עבודה בתשלום. בשכר גלובלי לא משנה דבר; בשעתי מוסיפה שעות בתשלום (המשרד לא משלם עליהן)
+    s.paidBreaks = tri(raw.paidBreaks);
+    if (s.paidBreaks === true) s.hbh += s.adv.monthlyHours / s.adv.hoursPerDay * s.adv.breakHours;
+    if (s.payType === 'hourly') { s.wage = clamp(num(raw.base, 0), 0, 5000); s.base = s.wage * s.hbh; }
+    return s;
+  }
+  // מינימום לפי חוק לפי ותק (שבוע עבודה של 5 ימים). חופשה: חוק חופשה שנתית (12 ימים בשנים 1–5; לבדוק צו ענפי לעובדי קבלן).
+  // הבראה: צו הרחבה במגזר הפרטי — 5 ימים בשנה 1, 6 בשנים 2–3, 7 בשנים 4–10, 8 ב־11–15, 9 ב־16–19, 10 מ־20.
+  function legal(years, adv) {
+    // ותק = שנים שהושלמו. שנת העבודה הנוכחית = ותק + 1 (שנה אחת ותק → שנה שנייה → 6 ימי הבראה)
+    var c = Math.max(0, Math.round(num(years, 1))), y = c + 1;
+    var gross = y <= 5 ? 16 : y === 6 ? 18 : y === 7 ? 21 : Math.min(28, 22 + (y - 8));
+    var vac = Math.max(12, Math.round(gross * 5 / 7));
+    var hd = y === 1 ? 5 : y <= 3 ? 6 : y <= 10 ? 7 : y <= 15 ? 8 : y <= 19 ? 9 : 10;
+    var a = adv || advDef;
+    return { years: c, vacation: vac, havraaDays: hd, havraa: Math.round(hd * num(a.havraaDay, 451.5) / 12), travel: num(a.travelLegal, 315) };
+  }
+  function maxRate(s) { var o = OPTIONS.filter(function (x) { return x.key === s.roleKey; })[0]; return o ? o.rate : null; }
+
+  // שעות חיוב: 176 פחות היעדרויות שאינן מחויבות ללקוח — כל היעדרות פעם אחת בלבד
+  function hours(s) {
+    var a = s.adv, absent = (s.vacation + a.sickDays) * a.hoursPerDay / 12 + a.trainingLossHours / 12;
+    var bill = Math.max(0, a.monthlyHours - absent), days = bill / a.hoursPerDay;
+    // ברוטו: שעות נוכחות כולל הפסקה (חשכ״ל: הפחתת 30 דק׳ ביום עם 6 שעות שירות ומעלה)
+    return { absent: absent, bill: bill, days: days, attend: bill + (a.hoursPerDay >= 6 ? days * a.breakHours : 0),
+             vacH: s.vacation * a.hoursPerDay / 12, sickH: a.sickDays * a.hoursPerDay / 12, trainH: a.trainingLossHours / 12 };
+  }
+  // מקדם תשלום במחלה לפי חוק (קירוב): יום 1 — 0%, ימים 2–3 — 50%, מהיום ה־4 — 100%. ״טרם נבחר״ מחושב לפי חוק.
+  function payFactor(s) {
+    var a = s.adv;
+    if (s.sickFirst === true || a.sickDays <= 0) return { f: 1, unpaidDays: 0 };
+    var L = a.sickEventLen, perEvent = Math.min(1, L) + 0.5 * clamp(L - 1, 0, 2);
+    var days = Math.min(a.sickDays, a.sickDays / L * perEvent);
+    return { f: clamp(1 - days * a.hoursPerDay / (a.monthlyHours * 12), 0, 1), unpaidDays: days };
+  }
+  function natIns(b, a) {
+    var x = clamp(b, 0, Math.max(a.blThreshold, a.blCap));
+    return Math.min(x, a.blThreshold) * a.blLow / 100 + Math.max(0, x - a.blThreshold) * a.blHigh / 100;
+  }
+  // ===== נטו לעובד (אומדן) =====
+  // מדרגות מס הכנסה חודשיות 2026 (אחרי ריווח המדרגות): 10% עד 7,010 | 14% עד 10,060 | 20% עד 19,000 | 31% עד 25,100 | 35% עד 46,690 | 47% עד 60,130 | 50% מעל
+  var TAX = [[7010, 0.10], [10060, 0.14], [19000, 0.20], [25100, 0.31], [46690, 0.35], [60130, 0.47], [Infinity, 0.50]];
+  function incomeTax(x) { var t = 0, prev = 0; for (var i = 0; i < TAX.length && x > prev; i++) { t += (Math.min(x, TAX[i][0]) - prev) * TAX[i][1]; prev = TAX[i][0]; } return t; }
+  // חודש מלא: בסיס + הכשרה + נסיעות + הבראה. הפקדת מעסיק להשתלמות מעל התקרה = הכנסה חייבת. זיכוי 35% על הפקדת עובד לפנסיה (עד 7% משכר של 9,700 ₪).
+  // לא כולל: שווי שימוש ברכב, זיכויים אישיים נוספים, תיאומי מס.
+  function netPay(s, c) {
+    var a = s.adv, base = c.base, penSal = (s.opt.provBase === 'full' ? base : c.paid) * (s.pensionFull === false ? s.pensionPct / 100 : 1) + c.trainPay;
+    var studySal = s.studyFull === true ? base : Math.min(base, a.studyCap);
+    var gross = base + c.trainPay + s.travelFood + a.havraa;
+    var imputed = s.studyFull === true ? Math.max(0, base - a.studyCap) * a.studyFund / 100 : 0;
+    var empPen = penSal * a.empPension / 100, empStudy = studySal * a.empStudy / 100;
+    var taxable = gross + imputed;
+    var credit = a.creditPoints * a.creditValue + 0.35 * Math.min(empPen, 0.07 * Math.min(penSal, 9700));
+    var tax = Math.max(0, incomeTax(taxable) - credit);
+    var x = clamp(taxable, 0, Math.max(a.blThreshold, a.blCap));
+    var bl = Math.min(x, a.blThreshold) * a.empBlLow / 100 + Math.max(0, x - a.blThreshold) * a.empBlHigh / 100;
+    return { gross: gross, tax: tax, bl: bl, empPen: empPen, empStudy: empStudy, imputed: imputed, net: gross - tax - bl - empPen - empStudy };
+  }
+  // שכר שעתי: חוזי אם הוזן, אחרת שכר בסיס ÷ 182 (תקן 42 שעות שבועיות — לא 176 שעות התמחור)
+  function wageHour(s, base) { return s.payType === 'hourly' ? base / s.hbh : s.adv.hourlyWage > 0 ? s.adv.hourlyWage : base / s.adv.contractHours; }
+
+  // ברוטו ועלויות ישירות לשכר בסיס נתון
+  function costs(s, base) {
+    var a = s.adv, p = payFactor(s), paid = base * p.f;
+    var trainPay = s.trainingPaid === true ? a.trainingHours * wageHour(s, base) / 12 : 0;
+    var provSalary = s.opt.provBase === 'full' ? base : paid;
+    // שכר מבוטח לפנסיה ולפיצויים: 100% מהבסיס, או חלק ממנו כשנבחר ״פחות״
+    var penSalary = provSalary * (s.pensionFull === false ? s.pensionPct / 100 : 1);
+    var c = { base: base, paid: paid, factor: p.f, unpaidDays: p.unpaidDays, trainPay: trainPay, travelFood: s.travelFood, havraa: a.havraa,
+      grossFull: base + s.travelFood + a.havraa, grossAvg: paid + trainPay + s.travelFood + a.havraa,
+      pension: (penSalary + trainPay) * a.pension / 100, severance: (penSalary + trainPay) * a.severance / 100,
+      study: s.studyNone ? 0 : (s.studyFull === true ? provSalary : Math.min(provSalary, a.studyCap)) * a.studyFund / 100,
+      course: a.courseCost / 12, extraDirect: a.extraDirect, extraEconomic: a.extraEconomic, car: s.car === true ? s.carCost : 0 };
+    // ביטוח לאומי: כמו לוג־און, גם על עלות הרכב (שווי שימוש) כשהבסיס הוא ברוטו כולל
+    c.bl = natIns(s.opt.blBase === 'base' ? paid + trainPay + a.havraa : c.grossAvg + c.car, a);
+    var courseRec = s.opt.courseRec === 'yes';
+    c.recognized = c.grossAvg + c.pension + c.severance + c.study + c.bl + (courseRec ? c.course : 0) + c.extraDirect + c.car;
+    c.economic = c.recognized + (courseRec ? 0 : c.course) + c.extraEconomic;
+    return c;
+  }
+  // תקורה = הכנסות − ישירות מוכרות. רווח = הכנסות − כל הישירות − עקיפות.
+  function evaluate(s, base) {
+    var h = hours(s), rev = s.rate * h.bill, c = costs(s, base);
+    c.rate = s.rate; c.maxRate = maxRate(s); c.hours = h.bill; c.absent = h.absent; c.h = h; c.revenue = rev;
+    c.overhead = rev - c.recognized; c.overheadPct = rev > 0 ? c.overhead / rev * 100 : 0;
+    c.indirect = s.adv.indirect; c.profit = rev - c.economic - c.indirect; c.profitPct = rev > 0 ? c.profit / rev * 100 : 0;
+    c.hourly = wageHour(s, base); c.hourlyContract = s.adv.hourlyWage > 0;
+    c.np = netPay(s, c);
+    c.multBase = s.rate > 0 ? base / s.rate : null; c.multGross = s.rate > 0 ? c.grossFull / s.rate : null;
+    return c;
+  }
+  // חישוב לאחור בחיפוש בינארי: העלות הישירה המוכרת עולה באופן מונוטוני עם השכר
+  // רווח = תקורה − עקיפות − הוצאות ישירות לא מוכרות. שתי האחרונות לא תלויות בשכר, ולכן יעד רווח מתורגם ליעד תקורה.
+  function overheadForProfit(s, profitPct) {
+    var rev = s.rate * hours(s).bill; if (rev <= 0) return profitPct;
+    var c0 = costs(s, 0); return profitPct + (s.adv.indirect + c0.economic - c0.recognized) / rev * 100;
+  }
+  function solveBase(s, targetPct) {
+    var rev = s.rate * hours(s).bill, budget = rev * (1 - targetPct / 100);
+    if (rev <= 0 || costs(s, 0).recognized > budget) return null;
+    var lo = 0, hi = Math.max(1000, budget);
+    while (costs(s, hi).recognized < budget && hi < 1e9) hi *= 2;
+    for (var i = 0; i < 200; i++) { var m = (lo + hi) / 2; if (costs(s, m).recognized < budget) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+
+  // שווי כל תנאי: אותה תקורת ייחוס, שינוי של תנאי אחד בלבד, הפרש בשכר הבסיס האפשרי.
+  // לשדות כמותיים — המחיר הכולל של הסכום שהוזן (מול אפס); למתגים — ״כן״ מול ״לא״.
+  function conditions(s, r, refPct) {
+    var b = function (patch) { return solveBase(withS(s, patch), refPct); };
+    var d = function (p1, p0) { var x = b(p1), y = b(p0); return x != null && y != null ? x - y : null; };
+    var law = payFactor(withS(s, { sickFirst: false }));
+    return {
+      refPct: refPct,
+      travel: d({}, { travelFood: 0 }),
+      havraa: d({}, { adv: Object.assign({}, s.adv, { havraa: 0 }) }),
+      vacation: d({}, { vacation: 0 }),
+      sick: d({ sickFirst: true }, { sickFirst: false }),
+      sickValue: r.base * (1 - law.f),
+      // קרן השתלמות: מחיר ״מלאה״ מול ״עד תקרה״
+      study: d({ studyFull: true, studyNone: false }, { studyFull: false, studyNone: false }),
+      studyExtra: Math.max(0, (s.opt.provBase === 'full' ? r.base : r.paid) - s.adv.studyCap) * s.adv.studyFund / 100,
+      training: d({ trainingPaid: true }, { trainingPaid: false }),
+      car: s.car === true ? d({}, { car: false }) : null,
+      pension: s.pensionFull === false ? d({ pensionFull: true }, {}) : null,
+      trainingAnnual: s.adv.trainingHours * wageHour(s, r.base)
+    };
+  }
+
+  function run(raw) {
+    var s = sanitize(raw), r, status = 'ok', base = 0;
+    if (s.rate <= 0 || hours(s).bill <= 0) status = 'need-rate';
+    else if (s.mode !== 'base' && s.target == null) status = 'need-target';
+    else if (s.mode === 'base' && s.base <= 0) status = 'need-base';
+    if (status === 'ok') {
+      if (s.mode !== 'base') { base = solveBase(s, s.mode === 'profit' ? overheadForProfit(s, s.target) : s.target); if (base == null) { status = 'infeasible'; base = 0; } }
+      else base = s.base;
+    }
+    r = evaluate(s, base);
+    r.s = s; r.status = status; r.feasible = status === 'ok'; r.hbh = s.hbh; r.wage = base / s.hbh;
+    r.estimate = s.sickFirst === null || s.studyFull === null || s.trainingPaid === null;
+    r.cond = r.feasible ? conditions(s, r, s.mode === 'overhead' ? s.target : r.overheadPct) : null;
+    r.slices = r.feasible && r.revenue > 0 && r.profit >= 0 ? [
+      { k: 'emp', label: 'ברוטו ממוצע לעובד', v: r.grossAvg },
+      { k: 'dir', label: 'עלויות העסקה ישירות נוספות', v: r.economic - r.grossAvg },
+      { k: 'ind', label: 'הוצאות עקיפות (משוער)', v: r.indirect },
+      { k: 'pro', label: 'רווח חברה משוער', v: r.profit }] : null;
+    return r;
+  }
+
+  // בדיקות תקינות
+  function tests() {
+    var T = [], ok = function (name, cond) { T.push({ name: name, ok: !!cond }); };
+    var near = function (a, b, e) { return Math.abs(a - b) <= (e == null ? 0.01 : e); };
+    var fin = function (q) { return [q.base, q.overhead, q.profit, q.revenue, q.grossFull].every(isFinite); };
+    var L = { rate: 204, mode: 'base', base: 22000, travelFood: 1000, vacation: 20, sickFirst: true, studyFull: false, trainingPaid: false, adv: { havraa: 226 } };
+    var lg = run(L);
+    ok('כיול לוג־און: 155 שעות, 31,620 ₪, ברוטו 23,226 ₪', near(lg.hours, 155) && near(lg.revenue, 31620) && near(lg.grossFull, 23226));
+    ok('כיול לוג־און: פנסיה, פיצויים, השתלמות וביטוח לאומי', near(lg.pension, 1430) && near(lg.severance, 1832.6) && near(lg.study, 1178.4) && near(lg.bl, 1451.15 + 76));
+    ok('כיול לוג־און: רווח ≈ 1,940.53 ₪ (סטייה עד 3 ₪)', near(lg.profit, 1940.53, 3));
+    var c0 = run(MAIN_DEF);
+    ok('מצב התחלתי נקי — ללא תוצאה מטעה', c0.status === 'need-rate' && fin(c0) && c0.multBase === null);
+    var O = { rate: 204, target: 6, vacation: 20 }, o = run(O);
+    ok('נעילת תקורה מחזיקה 6% והעוגה מסתכמת להכנסות', near(o.overheadPct, 6, 1e-6) && near(o.slices.reduce(function (t, x) { return t + x.v; }, 0), o.revenue));
+    ok('חופשה ומחלה משפיעות על השכר', run(withS(O, { vacation: 21 })).base < o.base && run(withS(O, { sickFirst: true })).base < run(withS(O, { sickFirst: false })).base);
+    ok('תעריף ותקורה משפיעים על השכר', run(withS(O, { rate: 230 })).base > o.base && run(withS(O, { target: 10 })).base < o.base);
+    ok('נסיעות ואוכל משפיעים על העוגה', run(withS(O, { travelFood: 500 })).base < o.base && run(withS(O, { travelFood: 500 })).slices[0].v > 0);
+    var big = withS(O, { rate: 300 });
+    ok('השתלמות מלאה והכשרה בתשלום מורידות את השכר', run(withS(big, { studyFull: true })).base < run(big).base && run(withS(O, { trainingPaid: true })).base < o.base);
+    var m = withS(L, { studyFull: false }), m2 = withS(L, { trainingPaid: true });
+    ok('במצב שכר נעול — שיפור תנאים מקטין תקורה ורווח', run(m2).overhead < lg.overhead && run(withS(L, { vacation: 25 })).profit < lg.profit && run(m2).base === 22000);
+    ok('הזנת שכר ידנית ללא תפקיד', run({ rate: 150, mode: 'base', base: 15000 }).status === 'ok' && run({ rate: 150, mode: 'base', base: 15000 }).s.roleKey === '');
+    var s = sanitize(L);
+    ok('תקרת השתלמות ומדרגות ביטוח לאומי', near(costs(s, 30000).study, 15712 * 0.075) && near(natIns(5000, s.adv), 225.5) && near(natIns(60000, s.adv), 7703 * 0.0451 + (s.adv.blCap - 7703) * 0.076));
+    var bad = run({ rate: 'x', base: -5, target: 'abc', vacation: -3, adv: { monthlyHours: 0, hoursPerDay: NaN, sickEventLen: 0, contractHours: 0 } });
+    var inf = run({ rate: 50, target: 12.5, travelFood: 9000 });
+    ok('קלט חסר, שלילי או חריג — ללא שגיאות; אין פתרון מזוהה', fin(bad) && fin(inf) && inf.status === 'infeasible');
+    var c = costs(sanitize(withS(L, { trainingPaid: true })), 22000);
+    ok('אין ספירה כפולה של הוצאות או היעדרויות', near(c.recognized, c.paid + c.trainPay + 1000 + 226 + c.pension + c.severance + c.study + c.bl + c.course) && near(hours(s).absent, 30 * 8.4 / 12));
+    ok('פנסיה על חלק מהבסיס מורידה עלות ומעלה שכר אפשרי', run(withS(O, { pensionFull: false, pensionPct: 80 })).base > o.base && near(run(withS(L, { pensionFull: false, pensionPct: 50 })).pension, 715));
+    var cr = run(withS(L, { car: true, carCost: 5200 }));
+    ok('רכב צמוד: עלות ישירה + ביטוח לאומי, מוריד שכר אפשרי', near(cr.recognized - lg.recognized, 5200 + 5200 * 0.076) && run(withS(O, { car: true, carCost: 5200 })).base < o.base);
+    var hr = run({ rate: 204, mode: 'base', payType: 'hourly', base: 120, vacation: 20 }), hl = run({ rate: 204, target: 6, payType: 'hourly', vacation: 20 });
+    ok('עובד שעתי: שכר × (176 + ימי חג) ופתרון לפי תקורה', near(hr.base, 120 * (176 + 9 * 8.4 / 12)) && near(hl.overheadPct, 6, 1e-6) && near(hl.wage * hl.hbh, hl.base));
+    var sc = run({ rate: 204, target: 6, scope: 91 });
+    ok('היקף משרה 50% מחצית שעות התמחור', near(sc.s.adv.monthlyHours, 88) && near(sc.s.adv.contractHours, 91));
+    var nt = run({ rate: 204, mode: 'base', base: 20000, adv: { havraa: 0 }, studyFull: false });
+    ok('נטו: מס לפי מדרגות 2026 ונקודות זיכוי', near(incomeTax(20000), 701 + 427 + 1788 + 310, 1) && nt.np.net > 13000 && nt.np.net < 16000);
+    var pr = run({ rate: 204, mode: 'profit', target: 8, vacation: 20 });
+    ok('יעד רווח: הרווח יוצא בדיוק 8%', near(pr.profitPct, 8, 1e-6) && pr.overheadPct > 8);
+    ok('שווי שעות הכשרה: 40 × בסיס ÷ 182', near(run(L).cond.trainingAnnual, 40 * 22000 / 182));
+    return T;
+  }
+
+  return { legal: legal, CARS: CARS, CAR_KM: CAR_KM, RATES: RATES, LEVELS: LEVELS, OPTIONS: OPTIONS, PARAMS: PARAMS, OPT_DEF: OPT_DEF, MAIN_DEF: MAIN_DEF, advDef: advDef,
+           sanitize: sanitize, run: run, tests: tests,
+           baseAt: function (raw, t) { var s = sanitize(raw); return solveBase(s, t); } };
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
+</script>
+
+<style>
+html.ph .res .big2{font-size:24px}
+html.ph .res .res2 .sh{font-size:12px;margin-bottom:1px}
+html.ph .res .res2{margin-bottom:4px}
+html.ph section.calc.res{padding-top:8px;padding-bottom:4px}
+html.ph .res .lbl{font-size:12px}
+html.ph .res .fitline{font-size:clamp(9.5px,2.6vw,11px);letter-spacing:-.2px;margin-left:-18px;margin-right:-18px;text-align:center}
+.rtab{width:100%;border-collapse:collapse;font-size:14px;text-align:center}
+.rtab th{font-size:12px;font-weight:700;color:var(--mute);padding:0 2px 4px}
+.rtab td{padding:4px 2px;border-top:1px solid var(--line)}
+.rtab td:first-child{text-align:right;font-weight:500}
+.rtab .neg{color:var(--bad)}.rtab .pos{color:var(--ok)}
+.recbar{text-align:center;font-size:13px;font-weight:700;color:var(--bad);margin-bottom:6px}
+.sbtn.on,.sbtn.on:hover,.sbtn.on:active{background:var(--ink)!important;color:var(--card);border-color:var(--ink)}
+.xrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.ochips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;-webkit-overflow-scrolling:touch}
+.ochips .chip{flex:0 0 auto;white-space:nowrap}
+.lossbox{margin-top:8px;padding:8px 10px;border:1px solid var(--bad);border-radius:10px;color:var(--bad);font-size:14px}
+.lossbox .comp{display:flex;justify-content:space-between;font-size:13px;color:var(--ink);padding:2px 0}
+.bargain{margin-top:8px;padding:8px 10px;border:1px solid var(--ok);border-radius:10px;text-align:center;color:var(--ok);font-size:14px}
+.bargain b{font-weight:700}
+button.xb.big2{display:block;margin:0 auto}
+section.calc{margin-bottom:0!important}
+#app>section.calc:last-child{margin-bottom:20px!important}
+section.calc.sec{margin-top:10px!important}
+section.calc.sec.tight{margin-top:8px!important}
+details.parent{border-top:0}
+details.parent>summary{font-weight:500;font-size:14px;min-height:34px;color:var(--mute)}
+section.calc.sec.tight:has(details.parent){padding:2px 12px}
+details.parent .kids{padding-inline-start:10px;border-inline-start:2px solid var(--line);margin-bottom:6px}
+.sbtns{display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px}
+.btnsec>.sbtn{width:100%}
+.sbtn{height:34px;border-radius:10px;font-size:14px!important;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;font-weight:500;cursor:pointer;transition:transform .08s,background .15s}
+@media (hover:hover){.sbtn:hover{background:var(--soft)}}
+.sbtn:active{transform:scale(.98);background:var(--soft)}.sbtn:disabled{opacity:1;color:var(--ink);cursor:default}
+.box.rv{width:100%;margin-top:8px}
+.box.rv b{font-weight:700}
+.calc.btnsec{padding:6px 8px}
+.pbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:36px;border:0;border-radius:12px;background:var(--ink);color:var(--card);font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 1px 0 rgba(0,0,0,.08);transition:transform .08s,opacity .15s}
+.pbtn:hover{opacity:.92}.pbtn:active{transform:scale(.98)}
+.pbtn:disabled{opacity:.35;cursor:default}
+.mrow.one{grid-template-columns:1fr}
+.box.pay{margin-top:8px;justify-content:space-between;padding-left:4px!important;cursor:default}
+.box.pay .mseg{height:32px;padding:2px;width:96px!important}.box.pay .mseg button{height:28px}
+details.pct{border-top:0;margin-top:6px}
+details.pct summary{min-height:34px;font-size:14px;color:var(--mute);justify-content:flex-start;gap:6px}
+details.pct summary::after{margin-inline-start:auto}
+details.pct .chips{padding:2px 0 4px}
+details.grp{border-top:1px solid var(--line);margin:0}
+details.grp summary{font-weight:500;font-size:14px;min-height:40px}
+.note.gd{margin:0 0 8px}
+.room{font-size:13px;padding:2px 0 6px;text-align:center}
+.room.pos{color:var(--ok)}.room.neg{color:var(--bad)}
+.calc.sec{margin-top:10px;padding-top:10px;padding-bottom:10px}
+.calc .chips{padding-bottom:0}
+.calc.sec .mrow .mbtn{margin-top:0}
+.res2{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-bottom:8px}
+.res2>div+div{border-inline-start:1px solid var(--line)}
+.res2 .sh{font-size:13px;font-weight:700;margin-bottom:4px}
+.big2.net{color:var(--ok)}
+.res .bar{margin-top:4px}
+.rolerow{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px;margin-top:12px;align-items:center}
+.box.sen{margin-top:0}
+.dl.yd{display:block;white-space:normal;margin:0}
+.mseg.pt{width:96px!important}
+.hbox{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.box.hb{background:var(--card);justify-content:space-between;cursor:pointer;font:inherit;font-size:16px;color:var(--ink)}
+.box.hb b{font-weight:700}
+.mseg.pt{width:104px}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mseg.m3{width:150px;grid-template-columns:repeat(3,1fr)}
+.carrow{display:flex;gap:6px;align-items:center;padding:0 0 8px}
+.csel{flex:1;min-width:0;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card);padding:0 8px 0 24px;font-size:14px;-webkit-appearance:none;appearance:none;cursor:pointer;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238a8984' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 8px center}
+.csel.km{flex:0 0 112px}
+.carrow .tin{width:72px}
+.bigrst{display:block;width:100%;height:44px;margin:10px 0 8px;border:1px solid var(--line);border-radius:10px;background:var(--soft);cursor:pointer;font-weight:500;font-size:15px}
+.mrow{position:relative;margin-bottom:10px}
+.mi{display:none;position:absolute;left:8px;top:calc(50% + 4px);transform:translateY(-50%);width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--mute);font:italic 600 13px/1 Georgia,serif;cursor:pointer;align-items:center;justify-content:center}
+@media (hover:none){.mi{display:flex}}
+.mbtn{display:block;width:100%;height:38px;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);cursor:pointer;font-weight:500}
+.mbtn:disabled{opacity:.5;cursor:default}
+.dl{font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap;margin-inline-start:4px}
+.dl.neg{color:var(--bad)}.dl.pos{color:var(--ok)}
+.lab{display:block!important}
+.xb{background:none;border:0;cursor:pointer;padding:0;font:inherit;color:inherit}
+.duo2>.xb{border-inline-start:1px solid var(--line)}
+.xb.hrs{display:block;margin:8px auto 0;min-height:32px;font-size:14px}
+.seg{margin-top:8px}
+.tin.wide{width:116px;font-weight:700}
+.info.on{color:var(--emp)}
+.duo2{display:grid;grid-template-columns:1fr 1fr;text-align:center}
+.duo2>div+div{border-inline-start:1px solid var(--line)}
+.big2{font-size:clamp(24px,7vw,30px);font-weight:800;line-height:1.15}
+select.sel{-webkit-appearance:none;appearance:none;padding:0 12px;font-size:16px;cursor:pointer;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238a8984' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+background-repeat:no-repeat;background-position:left 12px center;padding-left:34px}
+select.sel:focus{border-color:var(--emp);outline:none}
+.box{font-size:16px;padding:0 12px!important}
+.box{display:flex;align-items:center;gap:10px;height:40px;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:0 10px;cursor:text}
+.box:focus-within{border-color:var(--emp)}
+.box>span{flex:none}
+.box input{flex:1;min-width:0;height:100%;border:0;background:transparent;direction:ltr;text-align:left;font-size:16px;outline:none}
+.foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 0 4px}
+.foot .rst{height:32px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-size:12.5px;padding:0 12px;color:var(--mute)}
+.mseg.th{width:150px;grid-template-columns:repeat(3,1fr)}
+.ttl{text-align:center;font-size:20px;font-weight:800;margin:14px 0 2px;position:relative}
+.gear{position:absolute;left:2px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;background:none;padding:0;color:var(--mute);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.gear[aria-expanded="true"]{color:var(--ink)}
+.fl{display:grid;gap:3px;margin-top:8px}
+.ex{margin-top:8px;border-bottom:1px solid var(--line)}
+.ex button{display:grid;gap:1px;text-align:start;background:none;border:0;cursor:pointer;padding:8px 0;min-height:48px}
+.ex button+button{border-inline-start:1px solid var(--line);padding-inline-start:12px}
+.ex b{font-size:16px}
+.calcx{background:var(--soft);border-radius:10px;padding:8px 10px;margin:8px 0}
+.row{min-height:44px;padding:3px 0}
+.lnk{white-space:nowrap;flex:none}
+.info{font-size:11.5px;color:var(--mute);line-height:1.3;margin-top:1px}
+.info b{font-weight:500;color:var(--mute)}
+.row .lab{display:grid}
+.tin{width:96px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card);padding:0 8px;font-size:16px;direction:ltr;text-align:right;flex:none}
+.mseg{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--soft);padding:2px;border-radius:9px;flex:none;width:112px}
+.mseg button{height:32px;border:0;border-radius:7px;background:transparent;cursor:pointer;font-size:13px;padding:0 4px}
+.mseg button[aria-pressed=true]{background:var(--ink);color:var(--card);font-weight:700}
+.rk{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0}
+.rk .tin{width:84px}
+.hd .rst{height:30px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-size:12.5px;padding:0 10px;color:var(--mute)}
+.hd .t{display:flex;gap:8px;align-items:baseline}
+.bigin{display:block;margin:2px auto 0;width:78%;border:0;border-bottom:1px dashed var(--line);background:transparent;text-align:center;direction:ltr;font-size:clamp(34px,10vw,42px);font-weight:800;line-height:1.15;padding:0;border-radius:0}
+.bigin:focus{outline:none;border-bottom-color:var(--emp)}
+.mode{font-size:11.5px;color:var(--emp);font-weight:500}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+{
+/* ===== ממשק משתמש (React) — ממשק בלבד, כל החישובים במנוע ===== */
+const { useState, useEffect, useMemo } = React;
+const html = htm.bind(React.createElement);
+const KEY = 'ugat-hasachar-v3-settings'; // v3: גרסה קודמת שמרה ערכי ברירת מחדל ישנים (למשל נסיעות 497)
+const nf = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 0 });
+const nf2 = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 2 });
+const nf1 = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 1 });
+const ils = v => html`<span className="n">${nf.format(Math.round(v))} ₪</span>`;
+const pct = v => html`<span className="n">${nf1.format(v)}%</span>`;
+const nfP = new Intl.NumberFormat('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct2 = v => html`<span className="n">${nfP.format(v)}%</span>`;
+const sgn = v => v == null ? '—' : html`<span className="n">${Math.round(v) > 0 ? '+' : Math.round(v) < 0 ? '−' : ''}${nf.format(Math.abs(Math.round(v)))} ₪</span>`;
+// סכום צבעוני = המחיר של מה שנבחר. במתג שלא נבחר — אפור: כמה היה עולה אם יבחר
+let HB = 0; // בעובד שעתי: הסכומים מוצגים לשעה (מחולקים בשעות בתשלום)
+const D = (v, unit, off) => { if (v == null || Math.round(v) === 0) return null;
+  const x = HB ? v / HB : v, t = HB ? nf2.format(Math.abs(Math.round(x * 100) / 100)) : nf.format(Math.abs(Math.round(x)));
+  return html`<span className=${'dl ' + (off ? '' : v < 0 ? 'neg' : 'pos')}><bdi dir="ltr">${v < 0 ? '−' : '+'}${t} ₪</bdi>${HB ? ' לשעה' : ''}${unit ? ' ' + unit : ''}</span>`; };
+const COL = { emp: 'var(--emp)', dir: 'var(--dir)', ind: 'var(--ind)', pro: 'var(--pro)' };
+const SRC = { G: 'חשכ״ל', L: 'לוג־און', H: 'הנחה' };
+const CHIPS = [6, 8, 10, 12.5];
+const PCHIPS = [6, 8, 10, 12];
+// אקורדיון: פתיחת מקטע סוגרת את המקטעים האחרים באותה רמה
+const accord = e => { const d = e.currentTarget; if (!d.open) return; const nm = d.getAttribute('name');
+  document.querySelectorAll('details[name="' + nm + '"]').forEach(x => { if (x !== d && x.open) x.open = false; }); };
+const PMAP = {}; Engine.PARAMS.forEach(p => { PMAP[p[0]] = p; });
+// הנחות מתקדמות בקבוצות מובנות
+const GROUPS = [
+  { t: 'שעות עבודה', d: 'כמה שעות החברה גובה עליהן כסף מהמשרד, וכמה שעות אתה נחשב עובד. 176 שעות בחודש פחות חופשה, מחלה והכשרה = השעות שהחברה מקבלת עליהן תשלום.',
+    keys: ['monthlyHours', 'hoursPerDay', 'breakHours', 'contractHours', 'hourlyWage', 'holidayDays'] },
+  { t: 'מחלה והכשרה', d: 'כמה ימי מחלה צפויים בשנה, וכמה שעות קורס. שעת קורס בזמן העבודה היא שעה שהחברה לא מקבלת עליה כסף מהמשרד.',
+    keys: ['sickDays', 'sickEventLen', 'trainingHours', 'trainingLossHours', 'courseCost'] },
+  { t: 'הפרשות מעסיק', d: 'מה החברה מפרישה עבורך מעבר לשכר: פנסיה, פיצויים וקרן השתלמות. התקרה היא השכר שעד אליו קרן ההשתלמות פטורה ממס.',
+    keys: ['pension', 'severance', 'studyFund', 'studyCap'] },
+  { t: 'ביטוח לאומי – החברה', d: 'מה החברה משלמת לביטוח לאומי עליך. שיעור נמוך עד הסף, ושיעור מלא מעליו עד התקרה.',
+    keys: ['blLow', 'blHigh', 'blThreshold', 'blCap'] },
+  { t: 'מסים ונטו – העובד', d: 'משמש רק לחישוב הנטו שלך: מה יורד מהתלוש. נקודות זיכוי: 2.25 לגבר תושב; תואר, ילדים או יישוב מזכה מוסיפים.',
+    keys: ['empBlLow', 'empBlHigh', 'empPension', 'empStudy', 'creditPoints', 'creditValue'] },
+  { t: 'עלויות החברה', d: 'הוצאות שהחברה מוציאה ולא מגיעות אליך. ההפרש בין הכנסות להוצאות הישירות הוא התקורה; אחרי העקיפות נשאר הרווח.',
+    keys: ['indirect', 'extraDirect', 'extraEconomic'] },
+  { t: 'ערכים לפי חוק', d: 'משמשים את הכפתור ״מינימום חוקי״.', keys: ['havraaDay', 'travelLegal'] }
+];
+let canSave = false;
+try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); canSave = true; } catch (e) {}
+// נשמרים רק ערכים ששונו ידנית, כדי שעדכון ברירת מחדל במחשבון ייכנס לתוקף
+const changedAdv = adv => { const o = {}; Object.keys(adv).forEach(k => { if (k !== 'havraa' && adv[k] !== '' && String(adv[k]) !== String(Engine.advDef[k])) o[k] = adv[k]; }); return o; };
+const clone = o => JSON.parse(JSON.stringify(o));
+// הנחות מקצועיות נשמרות בין שימושים; נתוני המשא ומתן נפתחים תמיד נקיים
+function load() {
+  const st = Object.assign(clone(Engine.MAIN_DEF), { adv: clone(Engine.advDef), opt: clone(Engine.OPT_DEF) });
+  if (canSave) try { const t = JSON.parse(localStorage.getItem(KEY) || 'null'); if (t) { Object.assign(st.adv, t.adv || {}); Object.assign(st.opt, t.opt || {}); } } catch (e) {}
+  st.adv.havraa = '0';
+  return st;
+}
+const Tin = ({ value, onChange, label, placeholder }) => html`<input className="tin" inputmode="decimal" aria-label=${label}
+  placeholder=${placeholder || '0'} value=${value} onChange=${e => onChange(e.target.value)} />`;
+const Num = ({ value, onChange, placeholder, label }) => html`<input className="in" inputmode="decimal" aria-label=${label}
+  placeholder=${placeholder} value=${value} onChange=${e => onChange(e.target.value)} />`;
+const Bin = ({ value, onChange, a, b, label, rev }) => {
+  const yes = html`<button key="y" aria-pressed=${value === true} onClick=${() => onChange(true)}>${a}</button>`;
+  const no = html`<button key="n" aria-pressed=${value === false} onClick=${() => onChange(false)}>${b}</button>`;
+  return html`<div className="mseg" role="group" aria-label=${label}>${rev ? [no, yes] : [yes, no]}</div>`; };
+
+// ===== הצעת מגייס/ת (אייפון): שתי הצעות זו מול זו + ייצוא =====
+const RKEY = 'ugat-hasachar-v3-rec';
+const yn = v => v === true ? 'כן' : v === false ? 'לא' : '—';
+const money = v => nf.format(Math.round(v)) + ' ₪';
+// ערכי הפרמטרים להצגה/ייצוא: [תווית, טקסט, ערך מספרי להשוואה או null]
+const pvals = (r) => { const s = r.s, hr = s.payType === 'hourly';
+  return [
+    [hr ? 'שכר לשעה' : 'שכר בסיס', hr ? nf2.format(Math.round(r.wage * 100) / 100) + ' ₪' : money(r.base), hr ? r.wage : r.base],
+    ['נסיעות', s.car === true ? 'רכב צמוד' : money(s.travelFood), s.car === true ? null : s.travelFood],
+    ['הבראה', money(s.adv.havraa), s.adv.havraa],
+    ['חופשה', nf1.format(s.vacation) + ' ימים', s.vacation],
+    ['פנסיה ופיצויים', s.pensionFull === false ? nf1.format(s.pensionPct) + '% מהבסיס' : s.pensionFull === true ? '100% מהבסיס' : '—', null],
+    ['מחלה מהיום הראשון', yn(s.sickFirst), null],
+    ['קרן השתלמות', s.studyFull === true ? 'מלאה' : s.studyFull === false ? 'עד התקרה' : '—', null],
+    ['תשלום ' + nf.format(s.adv.trainingHours) + ' שעות הכשרה', yn(s.trainingPaid), null],
+    ['רכב צמוד', s.car === true ? 'כן' + (s.carCost ? ' (' + money(s.carCost) + ')' : '') : yn(s.car), null],
+    ['הפסקות משולמות', yn(s.paidBreaks), null]]; };
+const svals = r => [['ברוטו לעובד', money(r.grossFull)], ['נטו לעובד', money(r.np.net)], ['רווח לחברה', money(r.profit)], ['אחוז רווח לחברה', nf1.format(r.profitPct) + '%']];
+// ציור טבלת ההשוואה כתמונה (עברית מימין לשמאל)
+function drawOffer(rm, offers, role) {
+  const P = pvals(rm), S1 = svals(rm), O = offers.map(o => ({ label: o.label, P: pvals(o.r), S: svals(o.r) }));
+  const W = 1240, pad = 60, rh = 62, lw = 330, n = O.length + 1, cw = (W - pad * 2 - lw) / n;
+  const cx = k => W - pad - lw - cw * k - cw / 2; // מרכז עמודה k (0 = שלי)
+  const H = pad * 2 + 190 + rh * (P.length + S1.length + 1);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.direction = 'rtl'; g.textBaseline = 'middle';
+  const F = (w, z) => w + ' ' + z + 'px -apple-system, "Segoe UI", Arial, sans-serif';
+  const fit = (t, w, max) => { let z = max; g.font = F(g._w, z); while (z > 16 && g.measureText(t).width > w) { z -= 1; g.font = F(g._w, z); } };
+  const put = (t, x, al, w, max, wt) => { g._w = wt; fit(t, w, max); g.textAlign = al; g.fillText(t, x, y); };
+  let y = pad + 20; g.fillStyle = '#1f1e1c'; put('השוואת הצעות שכר', W - pad, 'right', W, 50, 700);
+  y += 56; g.fillStyle = '#6b6a66'; put((role ? role + ' · ' : '') + new Date().toLocaleDateString('he-IL'), W - pad, 'right', W, 28, 400);
+  y += 84; g.fillStyle = '#6b6a66'; put('ההצעה שלי', cx(0), 'center', cw - 10, 28, 700);
+  O.forEach((o, k) => put(o.label, cx(k + 1), 'center', cw - 10, 28, 700));
+  const line = () => { g.strokeStyle = '#e4e2dc'; g.lineWidth = 2; g.beginPath(); g.moveTo(pad, y - rh / 2); g.lineTo(W - pad, y - rh / 2); g.stroke(); };
+  const row = (a, mv, ov, bold) => { y += rh; line(); g.fillStyle = '#1f1e1c'; put(a, W - pad, 'right', lw - 10, 28, bold ? 700 : 500);
+    put(mv, cx(0), 'center', cw - 10, 28, bold ? 700 : 400);
+    ov.forEach((v, k) => { g.fillStyle = v === mv ? '#1f1e1c' : '#c2410c'; put(v, cx(k + 1), 'center', cw - 10, 28, bold ? 700 : 400); }); };
+  P.forEach((x, i) => row(x[0], x[1], O.map(o => o.P[i][1])));
+  y += rh / 2;
+  S1.forEach((x, i) => row(x[0], x[1], O.map(o => o.S[i][1]), true));
+  return c; }
+// PDF בעמוד אחד מתמונת JPEG (בלי ספריות חיצוניות)
+function pdfFromCanvas(c) {
+  const b64 = c.toDataURL('image/jpeg', 0.92).split(',')[1], bin = atob(b64), img = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) img[i] = bin.charCodeAt(i);
+  const pw = 595.28, ph = Math.round(pw * c.height / c.width * 100) / 100, enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const add = x => { const u = typeof x === 'string' ? enc.encode(x) : x; parts.push(u); len += u.length; };
+  const content = 'q ' + pw + ' 0 0 ' + ph + ' 0 0 cm /Im0 Do Q';
+  add('%PDF-1.4\n');
+  const obj = (n, body, stream) => { offs[n] = len; add(n + ' 0 obj\n' + body); if (stream) { add('\nstream\n'); add(stream); add('\nendstream'); } add('\nendobj\n'); };
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
+  obj(4, '<< /Length ' + content.length + ' >>', content);
+  obj(5, '<< /Type /XObject /Subtype /Image /Width ' + c.width + ' /Height ' + c.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + img.length + ' >>', img);
+  const xref = len; let x = 'xref\n0 6\n0000000000 65535 f \n'; for (let n = 1; n <= 5; n++) x += String(offs[n]).padStart(10, '0') + ' 00000 n \n';
+  add(x + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF');
+  return new Blob(parts, { type: 'application/pdf' }); }
+// שמירת קובץ דרך יכולת ההורדות של הדף (באפליקציית Claude לאייפון נפתח מסך השיתוף: וואטסאפ, קבצים וכו׳)
+let DL = null; try { if (window.claude && window.claude.use) window.claude.use('downloads').then(x => { DL = x; }).catch(() => {}); } catch (e) {}
+async function exportPdf(rm, offers, role, note) { return savePdf(drawOffer(rm, offers, role), 'השוואת הצעות שכר', note); }
+// פירוט עלות העסקה של ההצעה שלי — דף אחד לפי נושאים
+function drawCosts(r, role) {
+  const s = r.s, a = s.adv, h = r.h;
+  const cd = r.cond || {}, np = r.np, m = v => '−' + money(v);
+  const sec = [
+    ['הכנסה לחברה מהמשרה', [
+      ['תעריף לשעה (מכרז חשכ״ל 1-2009)', money(s.rate)],
+      ['שעות תקן בחודש', nf1.format(a.monthlyHours)],
+      ['פחות חופשה (' + nf1.format(s.vacation) + ' ימים בשנה)', '−' + nf1.format(h.vacH)],
+      ['פחות מחלה צפויה (' + nf1.format(a.sickDays) + ' ימים בשנה)', '−' + nf1.format(h.sickH)],
+      h.trainH ? ['פחות הכשרה שאינה מחויבת', '−' + nf1.format(h.trainH)] : null,
+      ['שעות לחיוב בחודש', nf1.format(r.hours)],
+      ['הכנסה חודשית (' + nf1.format(r.hours) + ' × ' + nf.format(s.rate) + ')', money(r.revenue), 1]]],
+    ['שכר ותנאים לעובד', [
+      ['שכר בסיס' + (r.factor < 1 ? ' (ממוצע, מחלה לפי חוק)' : ''), money(r.paid)],
+      r.trainPay ? ['תשלום ' + nf.format(a.trainingHours) + ' שעות הכשרה (ממוצע חודשי)', money(r.trainPay)] : null,
+      ['נסיעות', money(r.travelFood)],
+      r.car ? ['רכב צמוד', money(r.car)] : null,
+      ['הבראה', money(r.havraa)],
+      ['סה״כ', money(r.paid + r.trainPay + r.travelFood + r.car + r.havraa), 1]]],
+    ['הפרשות ומיסי מעסיק', [
+      ['פנסיה ' + nf2.format(a.pension) + '%', money(r.pension)],
+      ['פיצויים ' + nf2.format(a.severance) + '%', money(r.severance)],
+      ['קרן השתלמות ' + nf1.format(a.studyFund) + '%' + (s.studyFull === true ? ' (מלאה)' : ' (עד התקרה)'), money(r.study)],
+      ['ביטוח לאומי מעסיק', money(r.bl)],
+      ['סה״כ', money(r.pension + r.severance + r.study + r.bl), 1]]],
+    ['הכשרה מקצועית', [
+      ['קורס מקצועי (' + money(a.courseCost) + ' בשנה)', money(r.course)],
+      r.extraDirect ? ['עלויות ישירות נוספות', money(r.extraDirect)] : null]],
+    ['רווחת העובד', [
+      ['ימי חופשה בתשלום', nf1.format(s.vacation) + ' ימים בשנה'],
+      ['מחלה מהיום הראשון', s.sickFirst === true ? 'כן' + (cd.sickValue ? ' · ' + money(cd.sickValue) + ' בחודש' : '') : 'לפי חוק'],
+      ['תשלום ' + nf.format(a.trainingHours) + ' שעות הכשרה', s.trainingPaid === true ? 'כן' + (cd.trainingAnnual ? ' · ' + money(cd.trainingAnnual) + ' בשנה' : '') : 'לא'],
+      ['הפסקות משולמות', yn(s.paidBreaks)],
+      ['פנסיה ופיצויים מהמעסיק', money(r.pension + r.severance) + ' בחודש'],
+      ['קרן השתלמות מהמעסיק', money(r.study) + ' בחודש']]],
+    ['נטו לעובד', [
+      ['ברוטו בחודש', money(np.gross)],
+      np.imputed ? ['שווי השתלמות מעל התקרה (חייב במס)', '+' + money(np.imputed)] : null,
+      ['מס הכנסה', m(np.tax)],
+      ['ביטוח לאומי ובריאות', m(np.bl)],
+      ['פנסיה עובד ' + nf1.format(a.empPension) + '%', m(np.empPen)],
+      ['השתלמות עובד ' + nf1.format(a.empStudy) + '%', m(np.empStudy)],
+      ['נטו לבנק', money(np.net), 1]]],
+    ['סיכום', [
+      ['עלות העסקה ישירה', money(r.recognized), 1],
+      ['נשאר לחברה לתקורה ורווח', money(r.overhead) + '  ·  ' + nf1.format(r.overheadPct) + '%', 1],
+      ['תקרת תקורה לפי הוראת תכ״ם', '12.5%']]]];
+  const notes = [];
+  const W = 1240, pad = 80, rh = 54, X1 = W - pad, X2 = pad;
+  const rows = sec.reduce((t, x) => t + x[1].filter(Boolean).length, 0);
+  const H = pad * 2 + 130 + rows * rh + sec.length * 92;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.direction = 'rtl'; g.textBaseline = 'middle';
+  const F = (w, z) => w + ' ' + z + 'px -apple-system, "Segoe UI", Arial, sans-serif';
+  const T = (t, x, al) => { g.textAlign = al; g.fillText(t, x, y); };
+  let y = pad + 20; g.fillStyle = '#1f1e1c'; g.font = F(700, 50); T('פירוט עלות העסקה למשרה', X1, 'right');
+  y += 56; g.font = F(400, 28); g.fillStyle = '#6b6a66'; T((role ? role + ' · ' : '') + new Date().toLocaleDateString('he-IL'), X1, 'right');
+  y += 30;
+  sec.forEach(x => { y += 76; g.font = F(700, 32); g.fillStyle = '#1f1e1c'; T(x[0], X1, 'right');
+    y += 16; g.strokeStyle = '#1f1e1c'; g.lineWidth = 2; g.beginPath(); g.moveTo(X2, y); g.lineTo(X1, y); g.stroke(); y -= rh / 2 - 16;
+    x[1].filter(Boolean).forEach(q => { y += rh; g.font = F(q[2] ? 700 : 400, 29); g.fillStyle = '#1f1e1c'; T(q[0], X1, 'right');
+      if (/[\u05d0-\u05ea]/.test(q[1])) T(q[1], X2, 'left'); else { g.direction = 'ltr'; T('\u202d' + q[1] + '\u202c', X2, 'left'); g.direction = 'rtl'; }
+      g.strokeStyle = '#ecebe6'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X2, y + rh / 2); g.lineTo(X1, y + rh / 2); g.stroke(); }); });
+  return c; }
+async function savePdf(canvas, title, note) {
+  const blob = pdfFromCanvas(canvas), name = title + '.pdf';
+  if (DL) { try { await DL.save({ filename: name, data: blob }); return; } catch (e) {
+    if (e && e.code === 'declined') return; if (e && e.code === 'rate_limited') { note('נסה שוב בעוד רגע'); return; } } }
+  try { const f = new File([blob], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  note('הייצוא לא זמין בתצוגה הזאת'); }
+const offerText = (rm, rr, role) => { const P = pvals(rm), Q = pvals(rr), S1 = svals(rm), S2 = svals(rr);
+  return ['*השוואת הצעות שכר*' + (role ? ' – ' + role : ''), 'שלי ← מגייס/ת', '']
+    .concat(P.map((x, i) => x[0] + ': ' + x[1] + (Q[i][1] !== x[1] ? ' ← ' + Q[i][1] : ' (זהה)')), [''],
+      S1.map((x, i) => '*' + x[0] + '*: ' + x[1] + ' ← ' + S2[i][1])).join('\n'); };
+
+function App() {
+  // מצב מגייסת: שני מצבים נפרדים — ההצעה שלי (mine) והצעת המגייסת (rec). המסך עובד על המצב הפעיל.
+  const [sess] = useState(() => { if (!canSave) return null; try { return JSON.parse(localStorage.getItem(RKEY) || 'null'); } catch (e) { return null; } });
+  const [mine, setMine] = useState(() => { if (sess && sess.mine) { const b = load(); return Object.assign(sess.mine, { adv: Object.assign(b.adv, sess.mine.adv), opt: b.opt }); } return load(); });
+  // כמה הצעות: כל הצעה = { name, company, started, st }
+  const [recs, setRecs] = useState(() => sess && Array.isArray(sess.recs) ? sess.recs : sess && sess.rec && sess.rec.v === 2 ? [{ name: '', company: '', started: true, st: sess.rec }] : []);
+  const [ri, setRi] = useState(0);
+  const cur = recs[ri] || null, rec = cur ? cur.st : null;
+  const setOffer = patch => setRecs(rs => rs.map((o, i) => i === ri ? Object.assign({}, o, patch) : o));
+  const setRec = f => setRecs(rs => rs.map((o, i) => i === ri ? Object.assign({}, o, { st: typeof f === 'function' ? f(o.st) : f }) : o));
+  const [recMode, setRecMode] = useState(false);
+  const [xp, setXp] = useState(false);
+  const [gear, setGear] = useState(false);
+  useEffect(() => { if (gear) { const el = document.querySelector('details.parent'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, [gear]);
+  const [xmsg, setXmsg] = useState('');
+  const st = recMode && rec ? rec : mine, setSt = recMode && rec ? setRec : setMine;
+  useEffect(() => { if (canSave) try { if (recs.length) localStorage.setItem(RKEY, JSON.stringify({ mine, recs })); else localStorage.removeItem(RKEY); } catch (e) {} }, [mine, recs]);
+  const rMine = useMemo(() => Engine.run(mine), [mine]);
+  // שדה שלא מולא בהצעת המגייסת נחשב כמו בהצעה שלי
+  const recEff = q => { const e = Object.assign({}, q, { adv: Object.assign({}, q.adv) }), m = mine;
+    if (q.base === '') { e.mode = 'base'; e.base = String(rMine.s.payType === 'hourly' ? rMine.wage : rMine.base); }
+    if (q.car == null) Object.assign(e, { car: m.car, carCost: m.carCost, carType: m.carType, carKm: m.carKm });
+    if (e.car !== true && q.travelFood === '') e.travelFood = m.travelFood;
+    if (q.adv.havraa === '' || q.adv.havraa === '0') e.adv.havraa = m.adv.havraa;
+    if (q.vacation === '') e.vacation = m.vacation;
+    if (q.pensionFull == null) Object.assign(e, { pensionFull: m.pensionFull, pensionPct: m.pensionPct });
+    ['sickFirst', 'studyFull', 'trainingPaid', 'paidBreaks'].forEach(k => { if (q[k] == null) e[k] = m[k]; });
+    return e; };
+  const rRec = useMemo(() => rec ? Engine.run(recEff(rec)) : null, [rec, mine, rMine]);
+  const filled = i => { const q = rec; if (!q) return false;
+    return [q.base !== '', q.car === true || q.travelFood !== '', !(q.adv.havraa === '' || q.adv.havraa === '0'), q.vacation !== '',
+      q.pensionFull != null, q.sickFirst != null, q.studyFull != null, q.trainingPaid != null, q.car != null, q.paidBreaks != null][i]; };
+  // כניסה: ההצעה של המגייסת מתחילה כהעתק של שלי, עם שכר בסיס קבוע (היא מציעה סכום, לא אחוז רווח)
+  // כניסה: ריבועים ריקים להזנה; נשמרים רק תפקיד, תעריף, סוג העסקה והנחות
+  const blankOffer = () => ({ name: '', company: '', started: false, st: Object.assign(clone(Engine.MAIN_DEF), { roleKey: mine.roleKey, rate: mine.rate, payType: mine.payType, scope: mine.scope,
+      seniority: mine.seniority, adv: Object.assign(clone(mine.adv), { havraa: '0' }), opt: clone(mine.opt), mode: 'base', base: '', v: 2 }) });
+  const enterRec = () => { if (!recs.length) { setRecs([blankOffer()]); setRi(0); } setRecMode(true); setXp(false); setXmsg(''); };
+  const addOffer = () => { setRecs(rs => rs.concat([blankOffer()])); setRi(recs.length); setXmsg(''); window.scrollTo(0, 0); };
+  const clearRec = () => { setRecs([]); setRi(0); setRecMode(false); setXp(false); };
+  const offerLabel = (o, i) => [o.name, o.company].filter(Boolean).join(' · ') || 'הצעה ' + (i + 1);
+  const allOffers = () => recs.filter(o => o.started).map((o, i) => ({ label: offerLabel(o, i), r: Engine.run(recEff(o.st)) }));
+  const roleName = (() => { const o = Engine.OPTIONS.find(x => x.key === mine.roleKey); return o ? o.label : ''; })();
+  const [open, setOpen] = useState(null);
+  const [showPct, setShowPct] = useState(false);
+  const [chk, setChk] = useState(false);
+  useEffect(() => { setChk(false); }, [st]);
+
+  useEffect(() => { document.documentElement.setAttribute('data-theme', 'light'); }, []);
+  useEffect(() => { if (canSave) try { localStorage.setItem(KEY, JSON.stringify({ adv: changedAdv(st.adv), opt: st.opt })); } catch (e) {} }, [st.adv, st.opt]);
+  const r = useMemo(() => Engine.run(st), [st]);
+  const tests = useMemo(() => Engine.tests(), []);
+  const up = patch => setSt(p => Object.assign({}, p, patch));
+  const setAdv = (k, v) => setSt(p => Object.assign({}, p, { adv: Object.assign({}, p.adv, { [k]: v }) }));
+  const setOpt = (k, v) => setSt(p => Object.assign({}, p, { opt: Object.assign({}, p.opt, { [k]: v }) }));
+  const s = r.s, lock = s.mode === 'overhead', calcd = s.mode !== 'base', ok = r.feasible, c = r.cond;
+  // בחירת תפקיד: ממלאת תעריף + תנאי ״מקסימום שכר בסיס״ (מינימום חוקי, השתלמות עד תקרה, בלי תשלום 40 שעות הכשרה) ב־6% רווח לחברה
+  const pickRole = k => { const o = Engine.OPTIONS.find(x => x.key === k); if (!o) { up({ roleKey: k }); return; }
+    // תפקיד חדש = משא ומתן חדש: הצעת המגייס/ת נמחקת ויוצאים ממצב מגייס/ת
+    setRecs([]); setRi(0); setRecMode(false);
+    setMine(p => { const q = Object.assign({}, p, maxFill(p), { roleKey: k, openAnchor: null, rate: String(o.rate), scope: p.scope === '' ? '182' : p.scope, payType: p.payType || 'monthly' });
+      return phone ? openFill(q) : q; }); };
+  const lockBase = () => up({ mode: 'base', base: ok && r.base > 0 ? String(Math.round(r.base / 100) * 100) : st.base });
+  // מכפיל 110: כלל אצבע לפתיחת משא ומתן בלבד — ברוטו = תעריף × 110, ומזה נגזר שכר הבסיס (ברוטו פחות נסיעות/אוכל והבראה).
+  // החישוב נעשה לפי נסיעות/אוכל שכבר הוזנו. חופשה ומחלה ממולאים רק אם לא הוזנו.
+  // באייפון: בחירת תפקיד ממלאת ישר את ״פתיח למשא ומתן״
+  const applyMult = () => { if (!(s.rate > 0)) return; setSt(openFill); };
+  const openFill = p => {
+    // תנאי פתיחת משא ומתן (דורסים את התנאים הנוכחיים)
+    const q = Object.assign({}, p, { travelFood: p.car === true ? p.travelFood : '1000', vacation: '20', sickFirst: true, studyFull: false,
+      trainingPaid: false, pensionFull: true, adv: Object.assign({}, p.adv, { havraa: String(LG.havraa) }) });
+    const z = Object.assign(q, { mode: 'profit', target: 6 }); z.openAnchor = Object.assign({}, z, { openAnchor: null }); return z; };
+  // עלות רכב מהטבלה רק כשנבחרו גם סוג וגם ק״מ; אחרת נשארת ההזנה הידנית
+  const carPick = (t, k) => Object.assign({ carType: t, carKm: k }, t !== '' && k !== '' ? { carCost: String(Engine.CARS[+t].c[+k]) } : {});
+  // רכב צמוד מחליף נסיעות: ״כן״ מאפס נסיעות (ושומר את הסכום), ״לא״ מחזיר אותו
+  const setCar = v => setSt(p => {
+    if (v === true && p.car !== true) return Object.assign({}, p, { car: true, travelSaved: p.travelFood, travelFood: '' });
+    if (v === false && p.car === true) return Object.assign({}, p, { car: false, travelFood: (p.travelFood === '' || p.travelFood === '0') && p.travelSaved != null ? p.travelSaved : p.travelFood, travelSaved: null });
+    return Object.assign({}, p, { car: v });
+  });
+  // ותק: קובע את המינימום החוקי (חופשה, הבראה). שינוי ותק מעדכן את ההבראה לפי החוק.
+  const LG = Engine.legal(st.seniority === '' ? 1 : st.seniority, s.adv);
+  const setSeniority = v => setSt(p => { const g = Engine.legal(v === '' ? 1 : v, Engine.sanitize(p).adv);
+    return Object.assign({}, p, { seniority: v, adv: Object.assign({}, p.adv, { havraa: String(g.havraa) }) }); });
+  const applyMax = () => { if (!(s.rate > 0)) return; setSt(p => Object.assign({}, p, maxFill(p))); };
+  const maxFill = p => ({ vacation: String(LG.vacation), sickFirst: false, studyFull: false, trainingPaid: false, pensionFull: true, car: false, travelSaved: null,
+    travelFood: String(LG.travel), adv: Object.assign({}, p.adv, { havraa: String(LG.havraa) }), mode: 'profit', target: 6 });
+  // נקודת ייחוס: המצב ברגע הלחיצה על ״פתיחת משא ומתן״ / ״מינימום חוקי״. ההפרש בשכר הבסיס מוצג לשנה ליד השכר.
+  // נקודת ייחוס: ״מקסימום שכר בסיס״ — אותו תעריף והיקף, תנאים לפי חוק, 6% רווח. ההפרש מוצג לשנה ליד השכר.
+  const refBase = useMemo(() => { const q = Engine.run(Object.assign({}, st, maxFill(st))); return q.feasible ? q.base : null; }, [st.rate, st.scope, st.payType, st.adv, st.opt]);
+  const yearDiff = ok && refBase != null ? (r.base - refBase) * 12 : 0;
+  // כמה עוד אפשר לבקש בבסיס עד שלחברה נשאר 6% רווח (אותם תנאים)
+  const room = useMemo(() => { if (!ok) return null; const b6 = Engine.run(Object.assign({}, st, { mode: 'profit', target: 6 })); if (!b6.feasible) return null; return b6.base - r.base; }, [st, ok, r.base]);
+  // הפסד מול הפתיח: כשמזינים שכר נמוך מהפתיח — כמה זה, ואילו תנאים יכולים ״להשלים״ את הפער (שווי בשכר בסיס, ב־6% רווח לחברה)
+  const openBase = useMemo(() => { if (!st.openAnchor) return null; const q = Engine.run(st.openAnchor); return q.feasible ? q.base : null; }, [st.openAnchor]);
+  const gap = ok && s.mode === 'base' && openBase != null ? openBase - r.base : 0;
+  const comp = useMemo(() => { if (gap < 1) return null;
+    const P = Object.assign({}, st, { mode: 'profit', target: 6 }), b0 = Engine.run(P); if (!b0.feasible) return null;
+    const cost = patch => { const q = Engine.run(Object.assign({}, P, patch)); return q.feasible ? b0.base - q.base : null; };
+    const L = [];
+    if (s.studyFull !== true) L.push(['קרן השתלמות מלאה', cost({ studyFull: true })]);
+    if (s.trainingPaid !== true) L.push(['תשלום 40 שעות הכשרה', cost({ trainingPaid: true })]);
+    if (s.sickFirst !== true) L.push(['מחלה מהיום הראשון', cost({ sickFirst: true })]);
+    if (s.car !== true) { const t100 = cost({ travelFood: String(s.travelFood + 100) }); if (t100 > 0) L.push(['נסיעות', t100 / 100, null, Math.round(gap / (t100 / 100))]); }
+    const day = cost({ vacation: String(s.vacation + 1) });
+    if (day > 0) L.push(['ימי חופשה נוספים', day, Math.round(gap / day * 10) / 10]);
+    return L.filter(x => x[1] != null && (x[3] != null ? x[3] > 0 : x[1] > 1)); }, [gap, st]);
+  const over = r.overheadPct > 12.5;
+  const hourly = s.payType === 'hourly'; HB = hourly ? r.hbh : 0;
+  const baseShown = calcd ? (ok ? (hourly ? nf2.format(Math.round(r.wage * 100) / 100) : nf.format(Math.round(r.base))) : '') : st.base;
+  // מעבר גלובלי ↔ שעתי: ממיר את השכר שהוזן כך שהעלות לחברה נשמרת
+  const setPay = t => setSt(p => { if (p.payType === t) return p; const q = Object.assign({}, p, { payType: t });
+    if (p.mode === 'base' && p.base !== '') { const b = Engine.sanitize(p); q.base = String(t === 'hourly' ? Math.round(b.base / b.hbh * 100) / 100 : Math.round(b.base * b.hbh)); }
+    return q; });
+  const msg = { 'need-rate': 'בחר תפקיד או הזן תעריף לקוח', 'need-target': 'בחר תקורת יעד או הזן שכר בסיס', 'need-base': 'הזן שכר בסיס',
+    infeasible: 'אין פתרון כלכלי: ההכנסות לא מכסות את העלויות בתנאים שנבחרו' }[r.status];
+  const inRef = calcd ? '' : ' (תקורה ' + nf1.format(r.overheadPct) + '%)';
+  const studyDiff = c && Math.abs(c.study) >= 0.5;
+
+  const ex = (k) => setOpen(open === k ? null : k);
+  const phone = /iPhone|iPod|Android.*Mobile/.test(navigator.userAgent) || window.matchMedia('(max-width: 500px)').matches;
+  document.documentElement.classList.toggle('ph', phone);
+  const H = r.h, A = s.adv;
+  const inRec = phone && recMode && rRec && cur.started;
+  const naming = phone && recMode && cur && !cur.started;
+  const PM = inRec ? pvals(rMine) : null, PR = inRec ? pvals(rRec) : null;
+  // הפרש מול ההצעה שלי בכל שורת פרמטר: מספר — ירוק/אדום; בחירה — ״שלי: …״ באדום
+  const RD = (i, unit) => { if (!inRec || !filled(i)) return null; const m = PM[i], q = PR[i];
+    if (m[2] != null && q[2] != null) { const d = q[2] - m[2]; if (Math.abs(d) < 0.5) return null;
+      const t = unit ? nf1.format(Math.abs(d)) : nf.format(Math.abs(Math.round(d))) + ' ₪';
+      return html` <span className=${'dl yd ' + (d > 0 ? 'pos' : 'neg')}><bdi dir="ltr">${d > 0 ? '+' : '−'}${t}</bdi>${unit ? ' ' + unit : ''}</span>`; }
+    return m[1] !== q[1] ? html` <span className="dl yd neg">שלי: ${m[1]}</span>` : null; };
+  const recTable = () => { const A1 = [rMine.grossFull, rMine.np.net, rMine.profit, rMine.profitPct], A2 = [rRec.grossFull, rRec.np.net, rRec.profit, rRec.profitPct];
+    const L = ['ברוטו', 'נטו', 'רווח חברה', 'אחוז רווח'];
+    const f = (v, i) => i === 3 ? nfP.format(v) + '%' : nf.format(Math.round(v));
+    return html`${recs.length > 1 ? html`<div className="ochips">${recs.map((o, i) => html`<button key=${i} className="chip" aria-pressed=${i === ri} onClick=${() => setRi(i)}>${offerLabel(o, i)}</button>`)}</div>`
+      : null}<table className="rtab"><thead><tr><th></th><th>שלי</th><th style=${{ color: 'var(--bad)' }}>${offerLabel(cur, ri)}</th><th>פער</th></tr></thead><tbody>
+      ${L.map((l, i) => { const d = A2[i] - A1[i], small = i === 3 ? Math.abs(d) < 0.005 : Math.abs(d) < 0.5, good = i < 2 ? d > 0 : d < 0;
+        return html`<tr key=${l}><td>${l}</td><td className="n">${f(A1[i], i)}</td><td className="n">${f(A2[i], i)}</td>
+          <td className=${'n ' + (small ? '' : good ? 'pos' : 'neg')}><bdi dir="ltr">${small ? '0' : (d > 0 ? '+' : '−') + (i === 3 ? nfP.format(Math.abs(d)) + '%' : nf.format(Math.abs(Math.round(d))))}</bdi></td></tr>`; })}
+    </tbody></table>`; };
+  const warns = html`${!r.slices ? html`<div className="warn">החברה מפסידה ${ils(Math.abs(r.profit))} בחודש בתנאים האלה.</div>` : null}
+    ${over ? html`<div className="warn" style=${{ paddingTop: 0 }}>מעל 12.5% — תקרת התקורה השנתית בהוראה.</div>` : null}`;
+  const offerBox = html`${gap >= 1 ? html`<div className="lossbox">
+      <div>נמוך מהפתיח ב־<b className="n">${nf.format(Math.round(gap))} ₪</b> בחודש (<bdi dir="ltr">${nf.format(Math.round(gap * 12))} ₪</bdi> בשנה)</div>
+      ${comp && comp.length ? html`<div className="lbl" style=${{ marginTop: '4px' }}>אפשר לבקש במקום (שווי לחברה בשכר בסיס):</div>
+        ${comp.map(x => html`<div key=${x[0]} className="comp">${x[3] != null
+          ? html`<span>תוספת נסיעות של ${nf.format(x[3])} ₪ בחודש</span><b className="n">שווה ערך</b>`
+          : html`<span>${x[2] ? nf1.format(x[2]) + ' ' + x[0] : x[0]}</span><b className="n">${x[2] ? '≈ ' + nf.format(Math.round(x[1])) + ' ₪ ליום' : '≈ ' + nf.format(Math.round(x[1])) + ' ₪'}</b>`}</div>`)}` : null}
+    </div>` : null}
+    ${s.mode === 'base' && room != null && room >= 1 ? html`<div className="bargain">נסה להתמקח על עוד <b className="n">${nf.format(Math.round(room))} ₪</b> בבסיס</div>` : null}`;
+  return html`<h1 className="ttl" style=${phone && s.rate > 0 ? { display: 'none' } : null} title="חשכ״ל · הוראת תכ״ם 16.2.11 · מהדורה 36">עוגת השכר${phone ? html`<button className="gear" aria-label="חישובים ופירוטים" aria-expanded=${gear} onClick=${() => setGear(!gear)}>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>` : null}</h1>
+  <section className="calc">
+    <div>
+    <select className="sel" style=${{ marginTop: '4px' }} aria-label="תפקיד" value=${st.roleKey} onChange=${e => pickRole(e.target.value)}>
+      <option value="" disabled>תפקיד</option>
+      ${Engine.OPTIONS.filter(o => !phone || ['0-1', '1-1', '2-0', '2-1'].includes(o.key) || o.key === st.roleKey).map(o => html`<option key=${o.key} value=${o.key}>${phone ? o.label.split(' ')[0] + ' ' + o.label.split('רמה ')[1] + ' · ' + o.rate + ' ₪' : o.label}</option>`)}
+      <option value="free">הזנה חופשית</option>
+    </select>
+    </div>
+
+    <div>
+      <label className="box">
+        <span>תעריף${r.maxRate != null && s.rate !== r.maxRate ? html` <span className="lbl">· מרבי ${r.maxRate} ₪</span>` : ''}</span>
+        <input inputmode="decimal" aria-label="תעריף לקוח לשעה" placeholder="0" value=${st.rate} onChange=${e => up({ rate: e.target.value })} /></label>
+    ${phone ? null : html`<button className="box hb rv" aria-expanded=${open === 'rev'} onClick=${() => ex('rev')}><span>הכנסות חברה</span><b className="n">${s.rate > 0 ? nf.format(Math.round(r.revenue)) + ' ₪' : '0'}</b></button>`}
+    ${open === 'rev' ? html`<div className="lst calcx">
+      <div><span>שעות תמחור חודשיות (הנחת לוג־און)</span><span className="n">${nf1.format(A.monthlyHours)}</span></div>
+      <div><span>− חופשה: ${s.vacation} ימים × ${A.hoursPerDay} ÷ 12</span><span className="n">−${nf1.format(H.vacH)}</span></div>
+      <div><span>− מחלה צפויה: ${A.sickDays} ימים × ${A.hoursPerDay} ÷ 12</span><span className="n">−${nf1.format(H.sickH)}</span></div>
+      ${H.trainH ? html`<div><span>− הכשרה שאינה מחויבת</span><span className="n">−${nf1.format(H.trainH)}</span></div>` : null}
+      <div className="tot"><span>= נטו: שעות שירות לחיוב</span><span className="n">${nf1.format(H.bill)}</span></div>
+      <div><span>+ הפסקות: ${nf1.format(H.days)} ימי עבודה × ${A.breakHours} ש׳</span><span className="n">+${nf1.format(H.attend - H.bill)}</span></div>
+      <div className="tot"><span>= ברוטו: שעות נוכחות בפועל</span><span className="n">${nf1.format(H.attend)}</span></div>
+      <p className="note">נטו = השעות שהחברה מקבלת עליהן כסף. ברוטו = הזמן שתהיה בעבודה, כולל 30 דק׳ הפסקה ביום שחשכ״ל מוריד מהדיווח. 176 ו־8.4 הן הנחות לוג־און, ניתנות לשינוי בהנחות המתקדמות.</p>
+      <div className="tot"><span>הכנסה = ${nf1.format(H.bill)} ש׳ נטו × ${nf.format(s.rate)} ₪</span>${ils(r.revenue)}</div></div>` : null}
+      ${phone ? null : html`<label className="box">
+        <span>היקף משרה</span>
+        <input inputmode="decimal" aria-label="היקף משרה בשעות לחודש" placeholder="0" value=${st.scope} onChange=${e => up({ scope: e.target.value })} /></label>`}
+    </div>
+    <div className="box pay"><span>סוג העסקה</span>
+      <div className="mseg pt" role="group" aria-label="סוג העסקה">
+        <button aria-pressed=${st.payType === 'monthly'} onClick=${() => setPay('monthly')}>גלובלי</button>
+        <button aria-pressed=${hourly} onClick=${() => setPay('hourly')}>שעתי</button></div></div>
+    ${phone ? html`<div className="box pay"><span>הפסקות משולמות${RD(9)}</span>
+      <${Bin} label="הפסקות משולמות" a="כן" b="לא" rev value=${s.paidBreaks} onChange=${v => up({ paidBreaks: v })} /></div>` : null}
+
+  </section>
+  ${naming ? html`<section className="calc sec">
+    <div className="recbar" style=${{ marginTop: '8px' }}>הצעה ${ri + 1} ממגייס/ת</div>
+    <label className="box"><span>שם המגייס/ת</span><input aria-label="שם המגייס/ת" placeholder="" value=${cur.name} onChange=${e => setOffer({ name: e.target.value })} /></label>
+    <label className="box"><span>חברה</span><input aria-label="חברה" placeholder="" value=${cur.company} onChange=${e => setOffer({ company: e.target.value })} /></label>
+    <button className="sbtn on" style=${{ width: '100%', margin: '10px 0 8px' }} onClick=${() => setOffer({ started: true })}>המשך להצעה</button>
+    <button className="sbtn" style=${{ width: '100%', marginBottom: '8px' }} onClick=${() => { if (recs.length > 1) { setRecs(rs => rs.filter((o, i) => i !== ri)); setRi(0); } else { setRecs([]); setRecMode(false); } }}>ביטול</button>
+  </section>` : null}
+  <section className="calc sec res" aria-live="polite" style=${naming ? { display: 'none' } : phone && (!(s.rate > 0) || r.status === 'need-rate') ? { display: 'none' } : null}>
+    ${inRec ? recTable() : ok ? html`<div className="res2">
+      <div><div className="sh">עובד</div>
+        <button className="xb big2" style=${{ color: 'var(--ok)' }} title="ברוטו בחודש מלא: בסיס + נסיעות + הבראה — לחץ לנטו" aria-expanded=${showPct} onClick=${() => setShowPct(!showPct)}>${ils(r.grossFull)}</button>
+        ${showPct ? (phone ? html`<div className="lbl fitline" style=${{ marginTop: '4px', whiteSpace: 'nowrap' }} title="פנסיה והשתלמות: הפקדה חודשית של עובד + מעסיק (פנסיה כולל פיצויים)">נטו <span className="n">${nf.format(Math.round(r.np.net))}</span> | פנסיה <span className="n">${nf.format(Math.round(r.np.empPen + r.pension + r.severance))}</span> | השתלמות <span className="n">${nf.format(Math.round(r.np.empStudy + r.study))}</span></div>`
+          : html`<div className="lbl" style=${{ marginTop: '4px' }}>נטו ${ils(r.np.net)}</div>`) : null}
+</div>
+      <div><div className="sh">חברה</div>
+        <button className="xb big2" title="רווח משוער לחברה בחודש (אחרי הוצאות עקיפות) — לחץ לאחוזים" style=${{ color: 'var(--bad)' }} aria-expanded=${showPct} onClick=${() => setShowPct(!showPct)}>${ils(r.profit)}</button>
+        ${showPct ? html`<div className="lbl" style=${{ marginTop: '4px' }}>רווח ${phone ? pct2(r.profitPct) : pct(r.profitPct)} · תקורה <span style=${{ color: over ? 'var(--bad)' : '' }}>${phone ? pct2(r.overheadPct) : pct(r.overheadPct)}</span></div>` : null}
+</div>
+    </div>
+    ${phone ? null : warns}
+    ${phone ? null : offerBox}
+    ${r.estimate ? html`<div className="info">אומדן — תנאים שטרם נבחרו מחושבים לפי ברירת המודל</div>` : null}
+`
+    : html`<div className=${r.status === 'infeasible' ? 'warn' : 'lbl'} style=${{ padding: '6px 0' }}>${msg}</div>`}
+  </section>
+  <section className="calc sec" style=${naming ? { display: 'none' } : null}>
+    <div className="row"><span className="lab">${hourly ? 'שכר לשעה' : 'שכר בסיס'}${inRec ? RD(0) : !phone && Math.abs(yearDiff) >= 12 ? html` <span className=${'dl yd ' + (yearDiff > 0 ? 'pos' : 'neg')}><bdi dir="ltr">${yearDiff > 0 ? '+' : '−'}${nf.format(Math.abs(Math.round(yearDiff)))} ₪</bdi> בשנה</span>` : ''}</span>
+      <div style=${{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+        <input className="tin" inputmode="decimal" onFocus=${e => e.target.select()} aria-label="שכר בסיס חודשי" placeholder=${inRec ? (rMine.s.payType === 'hourly' ? nf2.format(Math.round(rMine.wage * 100) / 100) : nf.format(Math.round(rMine.base))) : '0'} value=${baseShown}
+          onChange=${e => up({ mode: 'base', base: e.target.value.replace(/[^\d.]/g, '') })} /></div></div>
+
+    <div className="row ln"><span className="lab">נסיעות${RD(1)}</span>
+      <${Tin} label="נסיעות ואוכל" placeholder=${inRec ? String(rMine.s.travelFood) : null} value=${st.travelFood} onChange=${v => up({ travelFood: v })} /></div>
+    <div className="row ln"><span className="lab">הבראה${RD(2)}</span>
+      <${Tin} label="הבראה חודשית" placeholder=${inRec ? String(Math.round(rMine.s.adv.havraa)) : '0'} value=${st.adv.havraa === '0' ? '' : st.adv.havraa} onChange=${v => setAdv('havraa', v)} /></div>
+    <div className="row ln"><span className="lab">חופשה${RD(3, 'ימים')}</span>
+      <${Tin} label="ימי חופשה בשנה" placeholder=${inRec ? String(rMine.s.vacation) : null} value=${st.vacation} onChange=${v => up({ vacation: v })} /></div>
+    <div className="row ln"><span className="lab">פנסיה ${nf2.format(s.adv.pension)}% + פיצויים ${nf2.format(s.adv.severance)}%${RD(4)}</span>
+      <${Bin} label="בסיס להפרשות פנסיה" a="100%" b="פחות" rev value=${s.pensionFull} onChange=${v => up({ pensionFull: v })} /></div>
+    ${s.pensionFull === false ? html`<div className="row ln"><span className="lab">אחוז מהבסיס להפרשה</span>
+      <${Tin} label="אחוז מהבסיס להפרשה" placeholder="100" value=${st.pensionPct} onChange=${v => up({ pensionPct: v })} /></div>` : null}
+    <div className="row ln"><span className="lab">מחלה מהיום הראשון${RD(5)}</span>
+      <${Bin} label="מחלה מהיום הראשון" a="כן" b="לא" rev value=${s.sickFirst} onChange=${v => up({ sickFirst: v })} /></div>
+    <div className="row ln"><span className="lab">קרן השתלמות ${nf1.format(s.adv.studyFund)}%${RD(6)}</span>
+      <${Bin} label="קרן השתלמות" a="מלאה" b="תקרה" rev value=${s.studyFull} onChange=${v => up({ studyFull: v })} /></div>
+    <div className="row ln"><span className="lab">תשלום ${nf.format(s.adv.trainingHours)} שעות הכשרה${RD(7)}</span>
+      <${Bin} label="תשלום שעות הכשרה" a="כן" b="לא" rev value=${s.trainingPaid} onChange=${v => up({ trainingPaid: v })} /></div>
+    <div className="row ln"><span className="lab">רכב צמוד${RD(8)}</span>
+      <${Bin} label="רכב צמוד" a="כן" b="לא" rev value=${s.car} onChange=${setCar} /></div>
+    ${s.car === true ? html`<div className="carrow">
+      <select className="csel" aria-label="סוג רכב" value=${st.carType} onChange=${e => up(carPick(e.target.value, st.carKm))}>
+        <option value="" disabled>סוג רכב</option>
+        ${Engine.CARS.map((x, i) => html`<option key=${i} value=${i}>${x.name}</option>`)}</select>
+      <select className="csel km" aria-label="קילומטרים בשנה" value=${st.carKm} onChange=${e => up(carPick(st.carType, e.target.value))}>
+        <option value="" disabled>ק״מ בשנה</option>
+        ${Engine.CAR_KM.map((k, i) => html`<option key=${i} value=${i}>${k / 1000} אלף ק״מ</option>`)}</select>
+      <${Tin} label="עלות רכב חודשית" value=${st.carCost} onChange=${v => up({ carCost: v })} />
+    </div>` : null}
+
+  </section>
+  <section className="calc sec btnsec tight" style=${naming || (phone && !(s.rate > 0)) ? { display: 'none' } : null}>
+    ${inRec ? html`<button className="sbtn" style=${{ width: '100%' }} onClick=${() => { setXmsg(''); exportPdf(rMine, allOffers(), roleName, setXmsg); }}>השוואת הצעות · ייצוא PDF</button>
+      <button className="sbtn" style=${{ width: '100%', marginTop: '6px' }} onClick=${addOffer}>הצעה נוספת</button>
+      <button className="sbtn on" style=${{ width: '100%', marginTop: '6px' }} onClick=${() => { setRecMode(false); setXp(false); }}>צא ממצב מגייס/ת</button>
+      ${xmsg ? html`<div className="lbl" style=${{ textAlign: 'center', marginTop: '6px' }}>${xmsg}</div>` : null}
+    ` : phone ? (s.rate > 0 ? html`<button className="sbtn" onClick=${enterRec}>הצעת מגייס/ת</button>` : null) : html`
+      <button className="sbtn" onClick=${applyMult} disabled=${!(s.rate > 0)}
+        title="ממלא תנאי פתיחה (נסיעות 1,000 ₪, 20 ימי חופשה, מחלה מהיום הראשון, השתלמות עד תקרה, בלי תשלום 40 שעות הכשרה, פנסיה 100%) ומחשב שכר שמשאיר לחברה 6% רווח">פתיח למשא ומתן</button>
+    <div className="sbtns">
+      <button className="sbtn" onClick=${applyMax} disabled=${!(s.rate > 0)}>מקסימום שכר בסיס</button>
+      <button className="sbtn" onClick=${() => setSt(p => Object.assign(clone(Engine.MAIN_DEF), { adv: Object.assign({}, p.adv, { havraa: '0' }), opt: p.opt }))}>איפוס</button>
+    </div>
+    `}
+    ${phone && !inRec ? html`<button className="sbtn" style=${{ width: '100%', marginTop: '6px' }} disabled=${!rMine.feasible}
+      onClick=${() => { setXmsg(''); savePdf(drawCosts(rMine, roleName), 'פירוט עלות העסקה', setXmsg); }}>פירוט עלויות · ייצוא PDF</button>
+      <button className="sbtn on" style=${{ width: '100%', marginTop: '6px' }} onClick=${() => { setRecs([]); setRi(0); setRecMode(false); setXp(false); setXmsg('');
+        setMine(p => Object.assign(clone(Engine.MAIN_DEF), { adv: Object.assign({}, p.adv, { havraa: '0' }), opt: p.opt })); }}>איפוס</button>
+      ${xmsg && !inRec ? html`<div className="lbl" style=${{ textAlign: 'center', marginTop: '6px' }}>${xmsg}</div>` : null}` : null}
+  </section>
+  <section className="calc sec tight" style=${phone && !gear ? { display: 'none' } : null}>
+    <details className="parent" name="root" open=${phone ? true : undefined}>
+      <summary>חישובים ופירוטים</summary>
+      <div className="kids">
+    <details name="top" onToggle=${accord}>
+      <summary>אחוזי רווח לחברה${s.mode === 'profit' && s.target != null ? html` <span className="lbl">· ${nf1.format(s.target)}%</span>` : ''}</summary>
+      <div className="chips">${PCHIPS.map(v => html`<button key=${v} className="chip" aria-pressed=${s.mode === 'profit' && s.target === v} onClick=${() => up({ mode: 'profit', target: v })}>${v}%</button>`)}</div>
+    </details>
+    <details name="top" onToggle=${accord}>
+      <summary>פירוט נטו לעובד</summary>
+      ${ok ? html`<div className="lst">
+        <div><span>ברוטו בחודש מלא</span>${ils(r.np.gross)}</div>
+        ${r.np.imputed ? html`<div><span>+ שווי הפקדת השתלמות מעל התקרה (חייב במס)</span>${ils(r.np.imputed)}</div>` : null}
+        <div><span>− מס הכנסה (${nf2.format(s.adv.creditPoints)} נק׳ זיכוי)</span>${ils(r.np.tax)}</div>
+        <div><span>− ביטוח לאומי ובריאות</span>${ils(r.np.bl)}</div>
+        <div><span>− פנסיה עובד ${nf1.format(s.adv.empPension)}%</span>${ils(r.np.empPen)}</div>
+        <div><span>− השתלמות עובד ${nf1.format(s.adv.empStudy)}%</span>${ils(r.np.empStudy)}</div>
+        <div className="tot"><span>= נטו לבנק</span>${ils(r.np.net)}</div>
+        <p className="note">אומדן לפי מדרגות מס 2026 ושיעורי ביטוח לאומי 2026. לא כולל שווי רכב, זיכויים אישיים (תואר, ילדים, יישוב) ותיאומי מס. נקודות הזיכוי ניתנות לשינוי בהנחות המתקדמות.</p>
+      </div>` : html`<p className="note">יוצג לאחר הזנת הנתונים.</p>`}
+    </details>
+    <details name="top" onToggle=${accord}>
+      <summary>פירוט עלויות ההעסקה</summary>
+      ${ok ? html`<div className="lst">
+        <div><span>שכר בסיס משולם בממוצע${r.factor < 1 ? ' (' + nf1.format(r.factor * 100) + '% — מחלה לפי חוק)' : ''}</span>${ils(r.paid)}</div>
+        ${r.trainPay ? html`<div><span>תשלום שעות הכשרה (ממוצע חודשי)</span>${ils(r.trainPay)}</div>` : null}
+        <div><span>נסיעות + אוכל</span>${ils(r.travelFood)}</div>
+        ${r.car ? html`<div><span>רכב צמוד (עלות לחברה)</span>${ils(r.car)}</div>` : null}
+        <div><span>הבראה</span>${ils(r.havraa)}</div>
+        <div><span>פנסיה מעסיק</span>${ils(r.pension)}</div>
+        <div><span>פיצויים</span>${ils(r.severance)}</div>
+        <div><span>קרן השתלמות${s.studyFull === true ? ' (מלאה)' : ' (עד תקרה)'}</span>${ils(r.study)}</div>
+        <div><span>ביטוח לאומי מעסיק</span>${ils(r.bl)}</div>
+        <div><span>עלות קורס (לחודש)${s.opt.courseRec === 'yes' ? '' : ' · לא מוכרת'}</span>${ils(r.course)}</div>
+        ${r.extraDirect ? html`<div><span>ישירות מוכרות נוספות</span>${ils(r.extraDirect)}</div>` : null}
+        ${r.extraEconomic ? html`<div><span>ישירות לא מוכרות</span>${ils(r.extraEconomic)}</div>` : null}
+        <div className="tot"><span>הוצאות ישירות מוכרות (לתקורה)</span>${ils(r.recognized)}</div>
+        ${r.economic !== r.recognized ? html`<div><span>כלל ההוצאות הישירות (לרווח)</span>${ils(r.economic)}</div>` : null}
+        ${r.slices ? r.slices.map(x => html`<div key=${x.k}><span><i className="dot" style=${{ background: COL[x.k] }}></i>${x.label}</span><span>${ils(x.v)} <span className="lbl n">${nf1.format(x.v / r.revenue * 100)}%</span></span></div>`) : null}
+        <div className="tot"><span>הכנסות (${nf1.format(r.hours)} ש׳ × ${nf.format(s.rate)} ₪)</span>${ils(r.revenue)}</div>
+        ${c ? html`<div className="tot"><span>כמה כל תנאי עולה בשכר הבסיס (לחודש)</span><span></span></div>
+        ${[['נסיעות', c.travel], ['הבראה', c.havraa], ['חופשה', c.vacation], ['מחלה מהיום הראשון (מול לפי חוק)', c.sick], ['השתלמות מלאה (מול תקרה)', c.study],
+          ['40 שעות הכשרה בתשלום', c.training], ['רכב צמוד', c.car], ['פנסיה 100% (מול האחוז שנבחר)', c.pension]].filter(x => x[1] != null && Math.abs(x[1]) >= 1)
+          .map(x => html`<div key=${x[0]}><span>${x[0]}</span><span className="n">${x[1] < 0 ? '−' : '+'}${nf.format(Math.abs(Math.round(x[1])))} ₪</span></div>`)}
+        <div className="tot"><span>שווי התנאים עבורך</span><span></span></div>
+        <div><span>מחלה מהיום הראשון (ממוצע חודשי)</span>${ils(c.sickValue)}</div>
+        <div><span>40 שעות הכשרה בתשלום (שנתי)</span>${ils(c.trainingAnnual)}</div>
+        ${c.studyExtra > 0.5 ? html`<div><span>השתלמות מלאה — הפקדה נוספת מעל התקרה לחודש</span>${ils(c.studyExtra)}</div>` : null}
+        <div><span>פנסיה + פיצויים מעסיק לחודש</span>${ils(r.pension + r.severance)}</div>` : null}
+        <p className="note">הסכומים הצבעוניים ליד כל תנאי = כמה שכר הבסיס האפשרי משתנה בגללו. שווי התנאים בשורות שמעל מחושב בשתי הרצות של המנוע — עם התנאי ובלעדיו — באותו תעריף, באותם תנאים ובאותה תקורה${lock ? ' של ' + s.target + '%' : inRef}.</p>
+      </div>` : html`<p className="note">יוצג לאחר הזנת הנתונים.</p>`}
+    </details>
+
+    <details name="top" onToggle=${accord}>
+      <summary>הנחות מתקדמות</summary>
+      <p className="note" style=${{ marginTop: 0 }}>כאן נמצאות ההנחות שהמחשבון נשען עליהן. ליד כל ערך כתוב מאיפה הוא: <b>חשכ״ל</b> (ההוראה או החוק), <b>לוג־און</b> (מחשבון החברה) או <b>הנחה</b> (הערכה שלנו). שדה ריק חוזר לברירת המחדל.</p>
+      ${GROUPS.map(g => html`<details key=${g.t} className="grp" name="grp" onToggle=${accord}>
+        <summary>${g.t}</summary>
+        <p className="note gd">${g.d}</p>
+        <div className="grid2">
+          ${g.keys.map(k => { const p = PMAP[k]; return html`<label key=${k}><span>${p[1]} (${p[2]}) <span className="src">· ${SRC[p[6]]}</span></span>
+            <${Num} label=${p[1]} placeholder=${String(p[3])} value=${st.adv[k]} onChange=${v => setAdv(k, v)} /></label>`; })}
+          ${g.t === 'הפרשות מעסיק' ? html`<label className="full">על איזה שכר מחושבות ההפרשות
+            <select className="sel" value=${s.opt.provBase} onChange=${e => setOpt('provBase', e.target.value)}><option value="full">100% משכר הבסיס החוזי</option><option value="paid">השכר ששולם בפועל (אחרי ימי מחלה לא משולמים)</option></select></label>` : null}
+          ${g.t === 'ביטוח לאומי – החברה' ? html`<label className="full">על מה מחושב
+            <select className="sel" value=${s.opt.blBase} onChange=${e => setOpt('blBase', e.target.value)}><option value="avg">כל הברוטו, כולל נסיעות ורכב (כמו לוג־און)</option><option value="base">רק שכר + הבראה</option></select></label>` : null}
+          ${g.t === 'עלויות החברה' ? html`<label className="full">רווח יעד אחר לחברה (%) — במקום הכפתורים
+            <${Num} label="רווח יעד" placeholder="—" value=${s.mode === 'profit' && s.target != null && !PCHIPS.includes(s.target) ? st.target : ''} onChange=${v => up({ mode: 'profit', target: v === '' ? null : v })} /></label>
+          <label className="full">עלות הקורס בדוח התקורה לחשכ״ל
+            <select className="sel" value=${s.opt.courseRec} onChange=${e => setOpt('courseRec', e.target.value)}><option value="yes">נספרת כהוצאה ישירה</option><option value="no">לא נספרת — מורידה רק את הרווח</option></select></label>` : null}
+        </div></details>`)}
+      <div style=${{ padding: '10px 0 4px' }}><button className="btn" onClick=${() => setSt(p => Object.assign({}, p, { adv: clone(Engine.advDef), opt: clone(Engine.OPT_DEF) }))}>החזרת כל ההנחות לברירת המחדל</button></div>
+      <p className="note">${canSave ? 'ההנחות נשמרות במכשיר הזה. נתוני המשא ומתן נפתחים נקיים בכל כניסה.' : 'שמירה בין שימושים אינה זמינה כאן.'} ערך ריק חוזר לברירת המחדל.</p>
+      <p className="note">שלושה תקני שעות נפרדים: 182 — ערך שעת שכר (42 ש׳ שבועיות); 176 — הנחת תמחור של לוג־און, לא תקן רשמי; שעות חיוב — 176 פחות חופשה, מחלה ואובדן הכשרה.
+        תקורה = הכנסות פחות הוצאות ישירות מוכרות, וכוללת עקיפות ורווח. רווח = הכנסות פחות כל ההוצאות. סיווג ההוצאות טרם אומת מול ״מבנה דוח תקורה ואופן הגשתו״, ולכן שניהם אומדנים.
+        תקרת 12.5% היא שנתית, בכפוף לחריגים, ואינה מבטיחה שכר או רווח. ״טרם נבחר״ ואפס הם נתון שלא הוזן, לא ויתור על זכות. המתג להכשרה מייצג תנאי בהצעה, לא קביעה משפטית.
+        מבוסס על הוראת תכ״ם 16.2.11, מכרז 1-2009, מהדורה 36 (<a href="https://takam.mof.gov.il/document/HM.16.2.11">מקור</a>). שיעורים ותקרות הם הנחות מודל ולא נתון חוקי מאומת. המחשבון אינו אישור רשמי לעמידה בתנאי חשכ״ל.</p>
+      <div className="lbl">בדיקות תקינות: ${tests.filter(t => t.ok).length}/${tests.length}</div>
+      <ul className="tests">${tests.map((t, i) => html`<li key=${i} style=${{ color: t.ok ? 'var(--ok)' : 'var(--bad)' }}>${t.ok ? '✓' : '✗'} ${t.name}</li>`)}</ul>
+    </details>
+      </div>
+    </details>
+  </section>`;
+}
+
+ReactDOM.createRoot(document.getElementById('app')).render(html`<${App} />`);
+}
+</script>
+</body>
+</html>
