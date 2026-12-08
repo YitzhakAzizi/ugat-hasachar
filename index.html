@@ -442,9 +442,15 @@ if (typeof module !== 'undefined') module.exports = Engine;
 .frow .lab{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:1px;flex:1 1 auto;min-width:0}
 .frow .fsub{display:block}
 .fsub{font-size:11px;font-weight:400;color:var(--mute);line-height:1.3}
-.fval{white-space:nowrap;font-weight:600}
-.ftot .lab,.ftot .fval{font-weight:800}
-.fnet .fval{color:var(--ok);font-size:17px}
+.fval{white-space:nowrap;font-weight:500;color:var(--mute)}
+.frow .lab{color:var(--mute)}
+.ftot .lab,.ftot .fval{font-weight:800;color:var(--ink)!important}
+.ftot{border-top:1.5px solid var(--ink)!important}
+.fexph{cursor:pointer}
+.fexph .chev{display:inline-block;margin-inline-start:6px;transition:transform .15s}
+.fexph[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.fnet .fval{color:var(--ok)!important;font-size:17px}
+.fnet{border-top:0!important}
 .fexp{background:var(--soft);border-radius:10px;padding:0 8px;margin:2px 0 4px}
 .fhead{font-size:14px!important;color:var(--ink)!important;padding:10px 2px 4px!important}
 .fmute .fval{color:var(--mute);font-weight:500}
@@ -932,7 +938,7 @@ function App() {
   const freeCard = () => { const d = (F.net + F.saved) - (rMine.np.net + eSaveAll), beTxt = BE == null || BE <= 0 ? 'שכיר עדיף בכל עמלה' : 'עמלה מקסימלית ' + nfP.format(BE) + '%';
     return html`<div className="res2">
       <div><div className="sh">נטו לבנק</div><div className="big2" style=${{ color: 'var(--ok)' }}>${ils(F.net)}</div></div>
-      <div><div className="sh">עמלה מקסימלית</div><div className="big2" style=${{ color: 'var(--bad)' }}>${BE == null || BE <= 0 ? '0%' : nfP.format(BE) + '%'}</div></div></div>`; };
+      <div><div className="sh">מול שכיר</div><div className="big2" style=${{ color: d >= 0 ? 'var(--ok)' : 'var(--bad)' }}><bdi dir="ltr">${d >= 0 ? '+' : '−'}${nf.format(Math.abs(Math.round(d)))}</bdi></div></div></div>`; };
   // שורה בפירוט העצמאי: תווית, הסבר קטן, ערך (או שדה)
   const FR = (k, lab, sub, val, cls) => html`<div className=${'row ln frow' + (cls ? ' ' + cls : '') + (sub ? ' ftap' : '')} onClick=${sub ? () => setFOpen(fOpen === k ? null : k) : null}>
     <span className="lab">${lab}${sub && fOpen === k ? html`<span className="fsub">${sub}</span>` : null}</span><span className="n fval">${val}</span></div>`;
@@ -1011,39 +1017,42 @@ function App() {
   </section>` : null}
   ${freeView ? html`<section className="calc sec res" style=${{ paddingTop: '8px' }}>${freeCard()}</section>
   <section className="calc sec fsec">
-    ${FH('החברה')}
+    ${FH('הורדות החברה')}
     <div className="row ln"><span className="lab">ימי חופשה בשנה</span>
       <${Tin} label="ימי חופשה בשנה לעצמאי" placeholder="12" value=${fr.vac} onChange=${v => setF({ vac: v })} /></div>
     <div className="row ln"><span className="lab">שעות עבודה בחודש</span>
       <${Tin} label="שעות עבודה בחודש" placeholder=${nf1.format(fDefH)} value=${fr.hours} onChange=${v => setF({ hours: v })} /></div>
-    ${FR('rev', 'הכנסת החברה', nf1.format(F.hours) + ' שעות × ' + nf.format(mine.rate) + ' ₪', money(F.revenue))}
+    ${FR('rate', 'תעריף לשעה', 'התעריף שהמשרד משלם לחברה על שעה שלך', money(mine.rate))}
+    ${FR('rev', 'החברה מקבלת מהמשרד', nf1.format(F.hours) + ' שעות × ' + nf.format(mine.rate) + ' ₪', money(F.revenue))}
     <div className="row ln"><span className="lab">עמלת החברה %</span>
       <${Tin} label="עמלת החברה באחוזים" placeholder="4" value=${fr.margin} onChange=${v => setF({ margin: v })} /></div>
-    ${FR('keep', 'נשאר לחברה', null, '−' + money(F.companyKeep))}
-    ${FR('inv', 'משולם לך', 'חשבונית לפני מע״מ · ' + nf2.format(F.perHour) + ' ₪ לשעה', money(F.invoice), 'ftot')}
-    ${FR('vat', 'מע״מ 18%', 'מתווסף לחשבונית ומועבר למדינה. לא משפיע על הנטו', money(F.vat), 'fmute')}
+    ${FR('keep', 'החברה שומרת לעצמה', null, '−' + money(F.companyKeep))}
+    ${FR('be', 'עמלה שבה עצמאי = שכיר', 'אם החברה לוקחת יותר מזה, נשאר לך פחות (נטו + חיסכון) מאשר כשכיר בתנאי הפתיח', BE == null || BE <= 0 ? '—' : nfP.format(BE) + '%')}
+    ${FR('inv', 'משולם לך', 'חשבונית לפני מע״מ · ' + nf2.format(F.perHour) + ' ₪ לשעה · מע״מ ' + money(F.vat) + ' מתווסף ומועבר למדינה', money(F.invoice), 'ftot')}
   </section>
   <section className="calc sec fsec">
-    ${FH('הוצאות העסק שלך')}
-    ${EXP.map(x => html`<div key=${x[0]} className="row ln"><span className="lab">${x[1]}</span>
-      <${Tin} label=${x[1]} placeholder="0" value=${fr.exp[x[0]] || ''} onChange=${v => setF({ exp: Object.assign({}, fr.exp, { [x[0]]: v }) })} /></div>`)}
-    ${FR('exp', 'הוצאות מוכרות', 'יורדות מההכנסה לפני מס וביטוח לאומי', expSum ? '−' + money(expSum) : money(0))}
-    ${FR('inc', 'הכנסה מהעסק', 'משולם לך פחות הוצאות', money(F.income), 'ftot')}
+    <div className="fhead fexph" role="button" aria-expanded=${fr.expOpen} onClick=${() => setF({ expOpen: !fr.expOpen })}
+      style=${{ display: 'flex', justifyContent: 'space-between' }}><span>הוצאות העסק שלך<span className="chev">⌄</span></span><span className="n">${expSum ? '−' + money(expSum) : money(0)}</span></div>
+    ${fr.expOpen ? EXP.map(x => html`<div key=${x[0]} className="row ln"><span className="lab">${x[1]}</span>
+      <${Tin} label=${x[1]} placeholder="0" value=${fr.exp[x[0]] || ''} onChange=${v => setF({ exp: Object.assign({}, fr.exp, { [x[0]]: v }) })} /></div>`) : null}
+    ${FR('inc', 'הכנסה מהעסק', 'משולם לך פחות הוצאות העסק', money(F.income), 'ftot')}
   </section>
   <section className="calc sec fsec">
-    ${FH('חיסכון שלך')}
-    ${FR('study', 'קרן השתלמות 7%', 'מתוכם ' + money(F.studyDed) + ' (4.5%) מוכרים כהוצאה · עד הכנסה של ' + money(F.studyCapM), money(F.studyDep))}
-    ${FR('pen', 'פנסיה 16.5%', 'עד מלוא הטבת המס · זיכוי על ' + money(F.penCredit) + ' · ניכוי ' + money(F.penDeduct) + ' · חובה ' + money(F.penMin), money(F.pension))}
-    ${FR('sav', 'חיסכון בחודש', null, money(F.saved), 'ftot')}
+    ${FH('מס הכנסה')}
+    ${FR('taxable', 'הכנסה חייבת', 'הכנסה מהעסק פחות השתלמות מוכרת (' + money(F.studyDed) + '), ניכוי פנסיה (' + money(F.penDeduct) + ') ו־52% מהביטוח הלאומי (' + money(F.blDed) + ')', money(F.taxable))}
+    ${FR('taxg', 'מס לפי מדרגות', 'מדרגה עליונה ' + nf.format(F.bracket) + '%', money(F.taxGross))}
+    ${FR('cred', 'זיכויים', '2.25 נקודות זיכוי (' + money(F.credits) + ') + 35% על הפקדת פנסיה (' + money(F.penCr) + ')', '−' + money(F.credits + F.penCr))}
+    ${FR('tax', 'מס הכנסה', null, '−' + money(F.tax), 'ftot')}
   </section>
   <section className="calc sec fsec">
-    ${FH('מיסים')}
-    ${FR('bl', 'ביטוח לאומי ובריאות', '7.7% על ' + money(F.blLowPart) + ' = ' + money(F.blLow) + (F.blHighPart > 0 ? ' · 18% על ' + money(F.blHighPart) + ' = ' + money(F.blHigh) : ''), '−' + money(F.bl))}
-    ${FR('taxable', 'הכנסה חייבת', 'הכנסה מהעסק פחות השתלמות, ניכוי פנסיה ו־52% מהביטוח הלאומי', money(F.taxable), 'fmute')}
-    ${FR('tax', 'מס הכנסה', 'מדרגה ' + nf.format(F.bracket) + '% · זיכויים ' + money(F.credits + F.penCr), '−' + money(F.tax))}
+    ${FH('פנסיה, השתלמות וביטוח לאומי')}
+    ${FR('pen', 'פנסיה 16.5%', 'עד מלוא הטבת המס (הכנסה עד ' + money(19400) + ') · חובה לפי חוק ' + money(F.penMin), money(F.pension))}
+    ${FR('study', 'קרן השתלמות 7%', 'פטור ממס רווחים · 4.5% מתוכם מוכרים כהוצאה · עד הכנסה של ' + money(F.studyCapM), money(F.studyDep))}
+    ${FR('bl', 'ביטוח לאומי ובריאות', '7.7% על ' + money(F.blLowPart) + ' = ' + money(F.blLow) + (F.blHighPart > 0 ? ' · 18% על ' + money(F.blHighPart) + ' = ' + money(F.blHigh) : ''), money(F.bl))}
+    ${FR('pbl', 'יורד מההכנסה', 'פנסיה והשתלמות נשארות שלך כחיסכון', '−' + money(F.pension + F.studyDep + F.bl), 'ftot')}
   </section>
   <section className="calc sec fsec">
-    ${FR('net', 'נטו לבנק', 'הכנסה מהעסק פחות חיסכון, ביטוח לאומי ומס', money(F.net), 'ftot fnet')}
+    ${FR('net', 'נטו לבנק', 'הכנסה מהעסק פחות מס, פנסיה, השתלמות וביטוח לאומי', money(F.net), 'ftot fnet')}
   </section>` : null}
   <section className="calc sec res" aria-live="polite" style=${hide ? { display: 'none' } : phone && (!(s.rate > 0) || r.status === 'need-rate') ? { display: 'none' } : null}>
     ${inRec ? recTable() : ok ? html`<div className="res2">
