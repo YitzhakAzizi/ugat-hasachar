@@ -803,7 +803,7 @@ function App() {
   // מצב עצמאי (אייפון): השוואה בין שכיר לעצמאי באותו תעריף
   const [freeOn, setFreeOn] = useState(false);
   const [fOpen, setFOpen] = useState(null);
-  const [fr, setFr] = useState({ margin: '4', hours: '', exp: {}, expOpen: false });
+  const [fr, setFr] = useState({ margin: '4', hours: '', vac: '', exp: {}, expOpen: false });
   useEffect(() => { if (gear) { const el = document.querySelector('details.parent'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, [gear]);
   const [xmsg, setXmsg] = useState('');
   const st = recMode && rec ? rec : mine, setSt = recMode && rec ? setRec : setMine;
@@ -922,7 +922,10 @@ function App() {
   const expSum = EXP.reduce((t, x) => t + (Number(String(fr.exp[x[0]] || '').replace(/,/g, '')) || 0), 0);
   const fIn = freeView ? mine : null;
   const eSaveAll = rMine.feasible ? rMine.np.empPen + rMine.pension + rMine.severance + rMine.np.empStudy + rMine.study : 0;
-  const fOpt = freeView ? { margin: fr.margin === '' ? 4 : fr.margin, hours: fr.hours, expenses: expSum } : null;
+  // עצמאי: 180 שעות עבודה בפועל בחודש, פחות ימי החופשה (ברירת מחדל 12 = 3 טיסות של 4 ימים)
+  const fVac = fr.vac === '' ? 12 : Math.max(0, Number(String(fr.vac).replace(/,/g, '')) || 0);
+  const fDefH = Math.max(0, 180 - fVac * 8.4 / 12);
+  const fOpt = freeView ? { margin: fr.margin === '' ? 4 : fr.margin, hours: fr.hours !== '' ? fr.hours : fDefH, expenses: expSum } : null;
   const F = freeView ? Engine.freelance(fIn, fOpt) : null;
   const BE = freeView ? Engine.freeBreakEven(fIn, fOpt, rMine.np.net + eSaveAll) : null;
   const setF = patch => setFr(p => Object.assign({}, p, patch));
@@ -1009,8 +1012,10 @@ function App() {
   ${freeView ? html`<section className="calc sec res" style=${{ paddingTop: '8px' }}>${freeCard()}</section>
   <section className="calc sec fsec">
     ${FH('החברה')}
+    <div className="row ln"><span className="lab">ימי חופשה בשנה</span>
+      <${Tin} label="ימי חופשה בשנה לעצמאי" placeholder="12" value=${fr.vac} onChange=${v => setF({ vac: v })} /></div>
     <div className="row ln"><span className="lab">שעות עבודה בחודש</span>
-      <${Tin} label="שעות עבודה בחודש" placeholder=${nf1.format(F.defHours)} value=${fr.hours} onChange=${v => setF({ hours: v })} /></div>
+      <${Tin} label="שעות עבודה בחודש" placeholder=${nf1.format(fDefH)} value=${fr.hours} onChange=${v => setF({ hours: v })} /></div>
     ${FR('rev', 'הכנסת החברה', nf1.format(F.hours) + ' שעות × ' + nf.format(mine.rate) + ' ₪', money(F.revenue))}
     <div className="row ln"><span className="lab">עמלת החברה %</span>
       <${Tin} label="עמלת החברה באחוזים" placeholder="4" value=${fr.margin} onChange=${v => setF({ margin: v })} /></div>
